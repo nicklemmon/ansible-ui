@@ -1,0 +1,107 @@
+name: Integration tests
+
+# Playwright integration tests: the platform UI build in Chromium with every API
+# response mocked by MSW and validated against the OpenAPI contracts. No AAP
+# backend is needed, so this runs on every PR. See playwright/integration/README.md.
+#
+# Speed: node_modules, the Playwright headless shell, and the UI build are all
+# cached. The UI build is keyed on a hash of the sources it is built from, so a
+# PR that only changes tests or docs skips the build entirely.
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'migration-specs/**'
+      - '.agents/**'
+  push:
+    # Runs on devel warm the caches that PR branches restore.
+    branches: [devel]
+  workflow_dispatch:
+
+concurrency:
+  group: integration-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Integration tests (MSW)
+    # Pinned: Playwright 1.57 cannot install browsers on newer images (ubuntu-latest
+    # is 26.04), and a fixed image keeps the cached browser's system libraries valid.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      # Same normalization and key as pull-request.yml, so the caches are shared.
+      - run: npm version 0.0.0 --no-git-tag-version
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: modules
+        with:
+          path: ./node_modules
+          key: modules-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+        if: steps.modules.outputs.cache-hit != 'true'
+
+      - name: Check generated OpenAPI types
+        run: npm run -w @ansible/playwright integration:check
+
+      # git hashes the index entries (path + blob id), so this is instant even
+      # for thousands of files, unlike hashFiles(). Unit tests are left out.
+      - name: Hash UI build inputs
+        id: ui
+        run: |
+          hash=$(git ls-files -s -- \
+            frontend framework platform locales packages \
+            package-lock.json tsconfig.json playwright/integration/vite.config.ts \
+            ':(exclude,glob)**/*.test.ts' ':(exclude,glob)**/*.test.tsx' \
+            ':(exclude,glob)**/*.cy.ts' ':(exclude,glob)**/*.cy.tsx' \
+            ':(exclude,glob)**/__mocks__/**' \
+            | git hash-object --stdin)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: dist
+        with:
+          path: platform/dist
+          key: integration-ui-${{ steps.ui.outputs.hash }}
+      - name: Build the UI (lean integration build)
+        if: steps.dist.outputs.cache-hit != 'true'
+        run: npm run -w @ansible/playwright integration:build
+
+      # Only the Chromium headless shell is needed. The runner image ships
+      # Google Chrome, so its system libraries are already installed when the
+      # browser comes from the cache.
+      - name: Read Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu-24.04-${{ steps.pw.outputs.version }}-chromium-headless-shell
+      - name: Install Chromium headless shell
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Run integration tests
+        run: npm run -w @ansible/playwright integration
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: integration-report
+          path: |
+            playwright/integration-report
+            playwright/test-results
+            playwright/results-integration.xml
+          if-no-files-found: ignore
+          retention-days: 7

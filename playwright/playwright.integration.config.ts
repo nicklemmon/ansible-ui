@@ -8,7 +8,8 @@ import path from 'node:path';
  *
  * End-to-end tests against a real backend use playwright.config.ts instead.
  *
- * Build first: `npm run -w @ansible/platform-ui build`
+ * Build first: `npm run -w @ansible/playwright integration:build` (a lean build;
+ *              `npm run -w @ansible/platform-ui build` also works)
  * Run:         `npm run -w @ansible/playwright integration`
  */
 const isCI = !!process.env.CI;
@@ -27,6 +28,7 @@ export default defineConfig({
   reporter: isCI
     ? [
         ['list'],
+        ['github'],
         ['junit', { outputFile: 'results-integration.xml' }],
         ['html', { outputFolder: 'integration-report', open: 'never' }],
       ]
