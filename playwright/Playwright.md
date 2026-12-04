@@ -91,6 +91,7 @@ Solution
 | -------------------: | -------------------------------------------------------------- |
 |                 live | Run tests against a live server.                               |
 |          integration | Run the integration tests (fully mocked API; see below).       |
+|    integration:build | Lean build of the platform UI for the integration tests.       |
 | integration:generate | Regenerate the OpenAPI types used by the integration handlers. |
 |    integration:check | Fail if the generated integration OpenAPI types are stale.     |
 |             coverage | Open the coverage report.                                      |
@@ -112,7 +113,7 @@ OpenAPI specs. They need no backend or credentials, and use their own config
 (`playwright.integration.config.ts`); `playwright.config.ts` ignores them:
 
 ```bash
-npm run -w @ansible/platform-ui build
+npm run -w @ansible/playwright integration:build
 npm run -w @ansible/playwright integration
 ```
 
