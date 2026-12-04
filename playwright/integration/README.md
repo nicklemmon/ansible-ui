@@ -18,8 +18,10 @@ design and rollout plan.
 ## Running
 
 ```bash
-# Build the UI once, and again after app code changes
-npm run -w @ansible/platform-ui build
+# Build the UI once, and again after app code changes. This is a lean build
+# (no gzip copies, no source maps); the regular `npm run -w @ansible/platform-ui build`
+# works too.
+npm run -w @ansible/playwright integration:build
 
 # Run every integration spec (starts `vite preview` of platform/dist on port 4180)
 npm run -w @ansible/playwright integration
@@ -36,6 +38,16 @@ report is written to `playwright/integration-report/`.
 The suite uses its own config, `playwright/playwright.integration.config.ts`.
 `playwright.config.ts` ignores `integration/**`, so the preview server never
 starts for E2E runs and the E2E setup projects never run here.
+
+### CI
+
+`.github/workflows/integration-tests.yml` runs the suite on every pull request
+(docs-only changes are skipped) and on pushes to `devel`. To keep it fast it
+caches `node_modules`, the Chromium headless shell, and the UI build. The build
+cache key is a hash of the UI sources (`frontend`, `framework`, `platform`,
+`locales`, `packages`, the lockfile), so a PR that only changes tests reuses
+the build. It also runs `integration:check`. On failure, the HTML report,
+traces, and screenshots are uploaded as the `integration-report` artifact.
 
 ## How a test works
 

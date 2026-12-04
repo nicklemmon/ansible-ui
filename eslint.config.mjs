@@ -118,7 +118,7 @@ export default [
   },
   {
     // Playwright loads its config from a default export.
-    files: ['playwright/playwright.integration.config.ts'],
+    files: ['playwright/playwright.integration.config.ts', 'playwright/integration/vite.config.ts'],
     rules: {
       'no-restricted-exports': 'off',
     },
