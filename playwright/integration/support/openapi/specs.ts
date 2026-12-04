@@ -21,7 +21,7 @@ interface ServiceSource {
   patch?: (document: OpenApiDocument) => void;
 }
 
-const repoRoot = path.resolve(import.meta.dirname, '../../..');
+const repoRoot = path.resolve(import.meta.dirname, '../../../..');
 
 export const openApiServices: Record<OpenApiService, ServiceSource> = {
   controller: {

@@ -23,6 +23,8 @@ const jobTimeoutMinutes = Number(process.env.TIMEOUT_MINUTES) || 120;
 const chromiumClipboardPermissions = ['clipboard-read', 'clipboard-write'];
 const config: PlaywrightTestConfig = {
   testDir: '.',
+  // MSW integration tests run with their own config (playwright.integration.config.ts).
+  testIgnore: [path.join(__dirname, 'integration', '**')],
   fullyParallel: false,
   forbidOnly: false, // Allow test.only() for local development
   // Enable retries by default to catch flaky tests

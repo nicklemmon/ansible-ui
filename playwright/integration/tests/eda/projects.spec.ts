@@ -1,6 +1,6 @@
-import { buildEdaOrganization } from '../../../msw/factories';
-import { expect, test } from '../../../msw/fixtures';
-import { collections } from '../../../msw/handlers/resources';
+import { buildEdaOrganization } from '../../support/factories';
+import { expect, test } from '../../support/fixtures';
+import { collections } from '../../support/handlers/resources';
 
 test.describe('EDA projects', () => {
   test('should create a project and show its details', async ({ page, mockDb }) => {

@@ -18,6 +18,17 @@ export const gateway = http;
 
 export const notFound = () => HttpResponse.json({ detail: 'Not found.' }, { status: 404 });
 
+/** Reads a JSON object request body, or undefined when it is missing or malformed. */
+async function readJsonObject(request: Request): Promise<Record<string, unknown> | undefined> {
+  const body: unknown = await request.json().catch(() => undefined);
+  return body && typeof body === 'object' && !Array.isArray(body)
+    ? (body as Record<string, unknown>)
+    : undefined;
+}
+
+const badRequest = () =>
+  HttpResponse.json({ detail: 'JSON parse error - expected an object.' }, { status: 400 });
+
 export interface RestCollectionOptions {
   /** Collection name in `MockDb`, e.g. `controller.job_templates`. */
   collection: string;
@@ -31,8 +42,12 @@ export interface RestCollectionOptions {
 
 /**
  * List, create, retrieve, update (PATCH/PUT), and destroy handlers for a
- * Django REST Framework style resource backed by `MockDb`. Responses still pass
- * through OpenAPI contract validation, so the records must match the spec.
+ * Django REST Framework style resource backed by `MockDb`.
+ *
+ * These handlers are untyped: paths and bodies are not checked by `tsc`. Their
+ * responses are still validated against the OpenAPI contract at runtime, so the
+ * records must match the spec. PUT merges like PATCH; the mock does not enforce
+ * required fields.
  */
 export function restCollection(db: MockDb, options: RestCollectionOptions): HttpHandler[] {
   const { collection, path } = options;
@@ -48,7 +63,8 @@ export function restCollection(db: MockDb, options: RestCollectionOptions): Http
   if (methods.has('create')) {
     handlers.push(
       http.post(path, async ({ request }) => {
-        const body = (await request.json()) as Record<string, unknown>;
+        const body = await readJsonObject(request);
+        if (!body) return badRequest();
         const id = db.allocateId();
         const record = db.insert(
           collection,
@@ -74,7 +90,8 @@ export function restCollection(db: MockDb, options: RestCollectionOptions): Http
       request: Request;
       params: Record<string, unknown>;
     }) => {
-      const changes = (await request.json()) as Partial<MockRecord>;
+      const changes = await readJsonObject(request);
+      if (!changes) return badRequest();
       const record = db.update(collection, params.id as string, changes);
       return record ? HttpResponse.json(record) : notFound();
     };

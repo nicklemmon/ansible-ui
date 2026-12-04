@@ -1,6 +1,6 @@
-import { buildActivation, type EdaActivation } from '../../../msw/factories';
-import { expect, test } from '../../../msw/fixtures';
-import { collections } from '../../../msw/handlers/resources';
+import { buildActivation, type EdaActivation } from '../../support/factories';
+import { expect, test } from '../../support/fixtures';
+import { collections } from '../../support/handlers/resources';
 
 test.describe('Rulebook activations list', () => {
   test('should list activations with their status and counts', async ({ page, mockDb }) => {

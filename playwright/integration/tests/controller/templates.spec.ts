@@ -1,8 +1,8 @@
 import { HttpResponse } from 'msw';
-import { buildJobTemplate, buildWorkflowJobTemplate } from '../../../msw/factories';
-import { expect, test } from '../../../msw/fixtures';
-import { collections } from '../../../msw/handlers/resources';
-import { controller } from '../../../msw/http';
+import { buildJobTemplate, buildWorkflowJobTemplate } from '../../support/factories';
+import { expect, test } from '../../support/fixtures';
+import { collections } from '../../support/handlers/resources';
+import { controller } from '../../support/http';
 
 test.describe('Automation templates list', () => {
   test('should list job and workflow templates', async ({ page, mockDb }) => {

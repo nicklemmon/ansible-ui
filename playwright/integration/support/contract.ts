@@ -18,8 +18,22 @@ const servicePrefixes: [prefix: string, service: OpenApiService][] = [
   ['/api/galaxy/', 'hub'],
 ];
 
-/** Prefixes that are mocked but have no committed spec yet (see proposal, Phase 4). */
-export const unvalidatedPrefixes = ['/api/gateway/', '/api/'];
+/**
+ * Paths that are mocked but have no committed spec yet (see proposal, Phase 4).
+ * Responses under them are reported per test as unvalidated, not failed. Any
+ * other `/api/` path without a spec is a violation, so new services cannot
+ * slip in unchecked.
+ */
+const unvalidatedPrefixes = ['/api/gateway/', '/api/metrics/', '/api/lightspeed/'];
+const unvalidatedExact = ['/api/'];
+
+/** Whether responses for this path are mocked without contract validation. */
+export function isUnvalidatedPath(pathname: string) {
+  return (
+    unvalidatedExact.includes(pathname) ||
+    unvalidatedPrefixes.some((prefix) => pathname.startsWith(prefix))
+  );
+}
 
 interface PathMatcher {
   template: string;
@@ -110,8 +124,13 @@ export async function validateMockedResponse(
     message,
   });
 
+  if (method === 'options' || method === 'head') return undefined;
   const service = servicePrefixes.find(([prefix]) => url.pathname.startsWith(prefix))?.[1];
-  if (!service || method === 'options' || method === 'head') return undefined;
+  if (!service) {
+    return isUnvalidatedPath(url.pathname)
+      ? undefined
+      : fail('No OpenAPI spec covers this path, and it is not listed as unvalidated.');
+  }
 
   const contract = await getContract(service);
   const matcher = contract.matchers.find((m) => m.regex.test(url.pathname));
@@ -165,7 +184,12 @@ export async function validateMockedResponse(
 
   const text = await response.text();
   if (!text) return undefined;
-  const body: unknown = JSON.parse(text);
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return fail('Response body is not valid JSON.');
+  }
   if (validate(body)) return undefined;
 
   const details = (validate.errors ?? [])

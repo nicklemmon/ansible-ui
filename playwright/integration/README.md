@@ -1,11 +1,16 @@
-# MSW integration tests
+# Integration tests (MSW)
 
 Browser tests for the platform UI with **every API response mocked** by
 [MSW](https://mswjs.io/) handlers. The tests drive the production build in
 Chromium through user-facing locators, like the live E2E suite, but need no AAP
-backend, no credentials, and no shared test data. Mocked responses are checked
-against the backend OpenAPI contracts, so the mocks cannot silently drift from
-the real API.
+backend, no credentials, and no shared test data. Mocked Controller, EDA, and
+Hub responses are checked against the backend OpenAPI contracts, so those mocks
+cannot drift from the API unnoticed. Gateway has no committed spec yet; its
+responses are listed per test as unvalidated (see [OpenAPI contracts](#openapi-contracts)).
+
+Integration tests live here, in `playwright/integration/`. End-to-end tests that
+hit a real backend live in `playwright/tests/` and use `playwright.config.ts`.
+The two suites never share specs, fixtures, or configs.
 
 See the [proposal](../../docs/dev/msw-integration-testing-proposal.md) for the
 design and rollout plan.
@@ -16,28 +21,28 @@ design and rollout plan.
 # Build the UI once, and again after app code changes
 npm run -w @ansible/platform-ui build
 
-# Run every MSW spec (starts `vite preview` of platform/dist on port 4173)
-npm run -w @ansible/playwright msw
+# Run every integration spec (starts `vite preview` of platform/dist on port 4180)
+npm run -w @ansible/playwright integration
 
 # Pass Playwright arguments after --
-npm run -w @ansible/playwright msw -- tests/msw/platform --headed
-npm run -w @ansible/playwright msw -- --repeat-each=10
+npm run -w @ansible/playwright integration -- integration/tests/platform --headed
+npm run -w @ansible/playwright integration -- --repeat-each=10
 ```
 
 `playwright/scripts/run-msw-tests.sh [args]` runs the same suite with the Node
-version from `.nvmrc`. Set `MSW_UI_PORT` to use another port. The HTML report is
-written to `playwright/msw-report/`.
+version from `.nvmrc`. Set `INTEGRATION_UI_PORT` to use another port. The HTML
+report is written to `playwright/integration-report/`.
 
-The suite uses its own config, `playwright/playwright.msw.config.ts`, rather than
-a project in `playwright.config.ts`, so the preview server never starts for live
-runs and the live suite's setup projects never run here.
+The suite uses its own config, `playwright/playwright.integration.config.ts`.
+`playwright.config.ts` ignores `integration/**`, so the preview server never
+starts for E2E runs and the E2E setup projects never run here.
 
 ## How a test works
 
 ```ts
-import { buildGatewayOrganization } from '../../../msw/factories';
-import { expect, test } from '../../../msw/fixtures';
-import { collections } from '../../../msw/handlers/resources';
+import { buildGatewayOrganization } from '../../support/factories';
+import { expect, test } from '../../support/fixtures';
+import { collections } from '../../support/handlers/resources';
 
 test('should list organizations', async ({ page, mockDb }) => {
   mockDb.seed(collections.gatewayOrganizations, [buildGatewayOrganization({ name: 'Default' })]);
@@ -46,25 +51,29 @@ test('should list organizations', async ({ page, mockDb }) => {
 });
 ```
 
-Import `test` and `expect` from `msw/fixtures`. Each test gets:
+Specs live in `integration/tests/<area>/`. Import `test` and `expect` from
+`integration/support/fixtures`. Each test gets:
 
-| Fixture    | Purpose                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `mockDb`   | A fresh in-memory backend (`msw/db.ts`). The bootstrap seeds an authenticated superuser; resource collections start empty. |
-| `network`  | The `@msw/playwright` network fixture. `network.use(...)` overrides a handler for one test.                                |
-| `handlers` | Option for extra default handlers in a file: `test.use({ handlers: [...] })`.                                              |
+| Fixture    | Purpose                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `mockDb`   | A fresh in-memory backend (`support/db.ts`). The bootstrap seeds an authenticated superuser; resource collections start empty. |
+| `network`  | The `@msw/playwright` network fixture. `network.use(...)` overrides a handler for one test.                                    |
+| `handlers` | Option for extra default handlers in a file: `test.use({ handlers: [...] })`.                                                  |
 
 The `network` fixture is automatic. After every test it fails the test if:
 
 - any `/api/` request had no handler (the catch-all answers 501 and records it),
-- any request went to another origin, or
+- any request went to another origin (it is aborted, never sent), or
 - any mocked response violated the OpenAPI contract.
 
-The unhandled requests and violations are attached to the test result.
+Responses are validated in the test process before they reach the browser, so
+none are missed when a test ends mid-request. The fixture attaches
+`unhandled-requests`, `contract-violations`, `unvalidated-responses` (paths with
+no committed spec), and `ignored-filters` (see below) to the test result.
 
 ## Seeding data
 
-Factories in `msw/factories/` return complete, contract-valid records with fixed
+Factories in `support/factories/` return complete, contract-valid records with fixed
 ids and timestamps. Override only what the test cares about:
 
 ```ts
@@ -74,10 +83,14 @@ mockDb.seed(collections.controllerJobTemplates, [
 ```
 
 `mockDb` list handlers behave like Django REST Framework: `page`, `page_size`,
-`order_by`/`ordering`, `field`, `field__icontains`, `field__iexact`,
-`field__startswith`, `field__in`, `field__isnull`, `or__` prefixes, and
-comma-separated exact values (`type=a,b`). Filters on fields a record does not
-have are ignored. Create, update, and delete handlers write to the store, so a
+`order_by`/`ordering`, `field` and `field__<lookup>` (`exact`, `iexact`,
+`contains`, `icontains`, `startswith`, `istartswith`, `endswith`,
+`iendswith`, `in`, `isnull`, `gt`, `gte`, `lt`, `lte`, `regex`, `iregex`),
+`or__` and `not__` prefixes, and comma-separated exact values (`type=a,b`).
+Filters the store cannot apply, such as related-field lookups
+(`organization__name__icontains`) or fields no record has, are ignored and
+listed in the `ignored-filters` attachment. Do not assert on the effect of an
+ignored filter; override the handler instead. Create, update, and delete handlers write to the store, so a
 page reloads with the change. Assert on server state with
 `mockDb.get(collection, id)`.
 
@@ -88,7 +101,7 @@ a handler when a test needs a specific server reaction.
 
 ```ts
 import { HttpResponse } from 'msw';
-import { controller } from '../../../msw/http';
+import { controller } from '../../support/http';
 
 network.use(
   controller.get('/api/controller/v2/unified_job_templates/', ({ response }) =>
@@ -97,24 +110,25 @@ network.use(
 );
 ```
 
-`controller`, `eda`, and `hub` from `msw/http.ts` are
+`controller`, `eda`, and `hub` from `support/http.ts` are
 [openapi-msw](https://github.com/christoph-fricke/openapi-msw) `http` objects
 typed from the OpenAPI specs: paths, params, and bodies are checked by `tsc`.
 Use `response(200).json(...)` for documented responses and
 `response.untyped(...)` for statuses the spec does not document (most error
 responses). Use `<service>.untyped.get(...)` only when the spec documents no
 response body for an endpoint. `gateway` is plain `msw` `http`, because no
-Gateway spec is committed yet.
+Gateway spec is committed yet. `restCollection` handlers are also untyped; their
+responses are still validated at runtime.
 
 ## Adding a resource
 
-1. Add a factory in `msw/factories/` typed from the generated schema
+1. Add a factory in `support/factories/` typed from the generated schema
    (`ControllerSchema<'Inventory'>`) or from `platform/interfaces` for Gateway.
-2. Add a collection name to `collections` in `msw/handlers/resources.ts` and
+2. Add a collection name to `collections` in `support/handlers/resources.ts` and
    register its handlers, usually with `restCollection(db, { collection, path })`.
    Add typed handlers for custom actions (`/launch/`, `/enable/`).
 3. Add the endpoints the page needs that are not resources (for example
-   settings) to `msw/handlers/bootstrap.ts` only if every page needs them;
+   settings) to `support/handlers/bootstrap.ts` only if every page needs them;
    otherwise add them to `resources.ts` or to the spec with `network.use`.
    Pass `create: (body, id) => ({ ...buildX({ id }), ...body, id })` so POSTed
    records are complete and contract-valid.
@@ -138,28 +152,30 @@ and projects (create).
 | Controller | `frontend/awx/interfaces/generated-from-swagger/swagger.json` (Swagger 2, converted to OAS 3) | `/api/controller/v2/` | Yes                |
 | EDA        | `frontend/eda/interfaces/generated/openapi.json`                                              | `/api/eda/v1/`        | Yes                |
 | Hub        | `frontend/hub/interfaces/swagger.json`                                                        | `/api/galaxy/`        | Yes                |
-| Gateway    | None yet (Phase 4)                                                                            | `/api/gateway/v1/`    | No                 |
+| Gateway    | None yet (Phase 4)                                                                            | `/api/gateway/v1/`    | No (reported)      |
 
-`msw/openapi/specs.ts` loads each spec, rewrites its paths to the URLs the UI
-calls, and applies documented patches. `msw/contract.ts` validates every mocked
-JSON response with Ajv. It reports a violation when the endpoint or method is
+`support/openapi/specs.ts` loads each spec, rewrites its paths to the URLs the
+UI calls, and applies documented patches. `support/contract.ts` validates every
+mocked JSON response with Ajv. Paths without a spec must be listed in
+`unvalidatedPrefixes` there (Gateway, metrics, Lightspeed, and `/api/`); any
+other unknown `/api/` path is a violation. It reports a violation when the endpoint or method is
 not in the spec, a success status is not documented, or the body does not match
 the schema. Error statuses are validated only when the spec documents them.
 
 ### Regenerating types
 
 ```bash
-npm run -w @ansible/playwright msw:generate   # rewrite msw/openapi/generated/*.d.ts
-npm run -w @ansible/playwright msw:check      # fail if the generated types are stale
+npm run -w @ansible/playwright integration:generate   # rewrite support/openapi/generated/*.d.ts
+npm run -w @ansible/playwright integration:check      # fail if the generated types are stale
 ```
 
-Run `msw:generate` after a committed spec or a patch in `specs.ts` changes, and
+Run `integration:generate` after a committed spec or a patch in `specs.ts` changes, and
 commit the result.
 
 ### Contract patches
 
 When a spec is known to be wrong, patch it in the service's `patch` function in
-`msw/openapi/specs.ts` with a comment that explains the real API behavior. Keep
+`support/openapi/specs.ts` with a comment that explains the real API behavior. Keep
 patches as narrow as possible; never disable validation for a whole service.
 Current patches:
 
@@ -174,7 +190,7 @@ Current patches:
 - **Test fails with a contract violation:** fix the factory or handler so it
   returns what the API returns. If the spec is wrong, add a patch (see above).
 - **Page shows stale UI:** rebuild with `npm run -w @ansible/platform-ui build`.
-- **Port 4173 is busy:** set `MSW_UI_PORT`. Locally an already running server on
+- **Port 4180 is busy:** set `INTEGRATION_UI_PORT`. Locally an already running server on
   the port is reused.
 - Traces and screenshots of failed tests are in `playwright/test-results/`;
   `error-context.md` holds the page's ARIA snapshot.

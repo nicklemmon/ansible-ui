@@ -22,7 +22,7 @@ export default [
       '**/insights-tests/**',
       '**/insights/fec.config.js',
       '**/insights/monaco-languages.js',
-      'playwright/msw/openapi/generated/**',
+      'playwright/integration/support/openapi/generated/**',
     ],
   },
   {
@@ -118,14 +118,14 @@ export default [
   },
   {
     // Playwright loads its config from a default export.
-    files: ['playwright/playwright.msw.config.ts'],
+    files: ['playwright/playwright.integration.config.ts'],
     rules: {
       'no-restricted-exports': 'off',
     },
   },
   {
     // Playwright fixtures without dependencies must still destructure: `async ({}, provide) => …`.
-    files: ['playwright/msw/**/*.ts'],
+    files: ['playwright/integration/**/*.ts'],
     rules: {
       'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
     },
