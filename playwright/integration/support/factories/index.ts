@@ -1,5 +1,5 @@
-import type { PlatformOrganization } from '../../../platform/interfaces/PlatformOrganization';
-import type { PlatformUser } from '../../../platform/interfaces/PlatformUser';
+import type { PlatformOrganization } from '../../../../platform/interfaces/PlatformOrganization';
+import type { PlatformUser } from '../../../../platform/interfaces/PlatformUser';
 import type { components as ControllerComponents } from '../openapi/generated/controller';
 import type { components as EdaComponents } from '../openapi/generated/eda';
 

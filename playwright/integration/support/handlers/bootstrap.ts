@@ -1,5 +1,5 @@
-import { HttpResponse, ws, type AnyHandler } from 'msw';
-import type { PlatformUser } from '../../../platform/interfaces/PlatformUser';
+import { http, HttpResponse, ws, type AnyHandler } from 'msw';
+import type { PlatformUser } from '../../../../platform/interfaces/PlatformUser';
 import type { MockDb } from '../db';
 import { buildEdaUser, buildGatewayUser } from '../factories';
 import { controller, eda, gateway, hub } from '../http';
@@ -34,7 +34,9 @@ export function bootstrapHandlers(db: MockDb): AnyHandler[] {
     HttpResponse.json({ detail: 'Authentication credentials were not provided.' }, { status: 401 });
 
   return [
-    gateway.options(/\/api\//, () => HttpResponse.json(optionsMetadata)),
+    // OPTIONS for every service: forms whose fields come from OPTIONS metadata
+    // render their defaults. Override per test when a form depends on it.
+    http.options(/\/api\//, () => HttpResponse.json(optionsMetadata)),
 
     // Service discovery and authentication
     gateway.get('/api/', () =>

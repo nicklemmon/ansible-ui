@@ -1,6 +1,6 @@
-import { buildActivation } from '../../../msw/factories';
-import { expect, test } from '../../../msw/fixtures';
-import { collections } from '../../../msw/handlers/resources';
+import { buildActivation } from '../../support/factories';
+import { expect, test } from '../../support/fixtures';
+import { collections } from '../../support/handlers/resources';
 
 test.describe('Rulebook activation details', () => {
   test('should show activation details', async ({ page, mockDb }) => {

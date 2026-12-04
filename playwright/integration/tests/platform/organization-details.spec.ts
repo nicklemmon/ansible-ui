@@ -1,6 +1,6 @@
-import { buildGatewayOrganization } from '../../../msw/factories';
-import { expect, test } from '../../../msw/fixtures';
-import { collections } from '../../../msw/handlers/resources';
+import { buildGatewayOrganization } from '../../support/factories';
+import { expect, test } from '../../support/fixtures';
+import { collections } from '../../support/handlers/resources';
 
 test.describe('Platform organization details and form', () => {
   test('should show organization details', async ({ page, mockDb }) => {

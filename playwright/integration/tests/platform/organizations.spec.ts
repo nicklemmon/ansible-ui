@@ -1,8 +1,8 @@
 import { HttpResponse } from 'msw';
-import { buildGatewayOrganization } from '../../../msw/factories';
-import { expect, test } from '../../../msw/fixtures';
-import { collections } from '../../../msw/handlers/resources';
-import { gateway } from '../../../msw/http';
+import { buildGatewayOrganization } from '../../support/factories';
+import { expect, test } from '../../support/fixtures';
+import { collections } from '../../support/handlers/resources';
+import { gateway } from '../../support/http';
 
 test.describe('Platform organizations list', () => {
   test('should list organizations returned by the API', async ({ page, mockDb }) => {
