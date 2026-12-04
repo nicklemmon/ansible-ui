@@ -82,17 +82,33 @@ Solution
    - or run from the CLI
      ```
      cd playwright
-     npm run mock
+     npm run live
      ```
 
 ### NPM scripts
 
-|   Script | Description                       |
-| -------: | --------------------------------- |
-|     mock | Run tests against a mock API.     |
-|     live | Run tests against a live server.  |
-| coverage | Open the coverage report.         |
-|    clean | Cleanup all tha old test results. |
+|       Script | Description                                                            |
+| -----------: | ---------------------------------------------------------------------- |
+|         live | Run tests against a live server.                                       |
+|          msw | Run the MSW integration tests (fully mocked API; see below).          |
+| msw:generate | Regenerate the OpenAPI types used by the MSW handlers.                |
+|    msw:check | Fail if the generated MSW OpenAPI types are stale.                    |
+|     coverage | Open the coverage report.                                              |
+|        clean | Cleanup all tha old test results.                                      |
+
+### MSW integration tests
+
+`playwright/tests/msw` holds browser tests that run the production UI build
+with every API response mocked by MSW handlers and validated against the backend
+OpenAPI specs. They need no backend or credentials:
+
+```bash
+npm run -w @ansible/platform-ui build
+npm run -w @ansible/playwright msw
+```
+
+See [msw/README.md](msw/README.md) for fixtures, seeding data, overriding
+handlers, and adding resources.
 
 ### Tags
 

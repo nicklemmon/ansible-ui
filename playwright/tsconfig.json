@@ -3,7 +3,9 @@
     "types": ["node"],
     "baseUrl": ".",
     "paths": {
-      "@ansible/playwright/*": ["./*"]
+      "@ansible/playwright/*": ["./*"],
+      // openapi-msw only publishes types through package "exports".
+      "openapi-msw": ["../node_modules/openapi-msw/dist/exports/main"]
     }
   },
   "extends": "../tsconfig.json",

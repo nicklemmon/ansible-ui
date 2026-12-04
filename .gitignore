@@ -24,6 +24,8 @@
 /framework/publish
 /storybook-static
 results.xml
+results-msw.xml
+/playwright/msw-report/
 /playwright/playwright/html-report/
 # Shared agent instructions and skills; see AI_AGENT_POLICY.md
 .agents/*

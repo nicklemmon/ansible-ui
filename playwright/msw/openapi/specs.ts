@@ -1,0 +1,108 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import converter from 'swagger2openapi';
+
+/**
+ * Backend services whose OpenAPI contracts back the MSW integration layer.
+ *
+ * Each source spec is committed by its product workspace. The loader converts
+ * it to OpenAPI 3 when needed and rewrites its paths to the absolute URLs the
+ * platform UI calls, so typed handlers and runtime validation use one path
+ * vocabulary.
+ */
+export type OpenApiService = 'controller' | 'eda' | 'hub';
+
+interface ServiceSource {
+  /** Spec path relative to the repository root. */
+  file: string;
+  /** Maps a spec path to the URL the platform UI requests. */
+  toAppPath: (specPath: string) => string;
+  /** Documented corrections for known differences between the spec and the API. */
+  patch?: (document: OpenApiDocument) => void;
+}
+
+const repoRoot = path.resolve(import.meta.dirname, '../../..');
+
+export const openApiServices: Record<OpenApiService, ServiceSource> = {
+  controller: {
+    file: 'frontend/awx/interfaces/generated-from-swagger/swagger.json',
+    toAppPath: (specPath) => specPath.replace(/^\/api\/\{version\}\//, '/api/controller/v2/'),
+    patch: (document) => widenAwxObjectFields(document),
+  },
+  eda: {
+    file: 'frontend/eda/interfaces/generated/openapi.json',
+    toAppPath: (specPath) => `/api/eda/v1${specPath}`,
+  },
+  hub: {
+    file: 'frontend/hub/interfaces/swagger.json',
+    toAppPath: (specPath) => specPath.replace(/^\/api\//, '/api/galaxy/'),
+  },
+};
+
+export interface OpenApiDocument {
+  openapi: string;
+  paths: Record<string, Record<string, unknown>>;
+  components?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+const cache = new Map<OpenApiService, Promise<OpenApiDocument>>();
+
+/** Loads a service spec as OpenAPI 3 with app-absolute paths. Cached per process. */
+export function loadOpenApiSpec(service: OpenApiService): Promise<OpenApiDocument> {
+  let spec = cache.get(service);
+  if (!spec) {
+    spec = normalize(service);
+    cache.set(service, spec);
+  }
+  return spec;
+}
+
+async function normalize(service: OpenApiService): Promise<OpenApiDocument> {
+  const source = openApiServices[service];
+  const raw = JSON.parse(readFileSync(path.join(repoRoot, source.file), 'utf8')) as Record<
+    string,
+    unknown
+  >;
+  const document =
+    'swagger' in raw
+      ? ((await converter.convertObj(raw, { patch: true, warnOnly: true }))
+          .openapi as OpenApiDocument)
+      : (raw as OpenApiDocument);
+
+  const paths: OpenApiDocument['paths'] = {};
+  for (const [specPath, item] of Object.entries(document.paths)) {
+    paths[source.toAppPath(specPath)] = item;
+  }
+  const normalized = { ...document, servers: [{ url: '/' }], paths };
+  source.patch?.(normalized);
+  return normalized;
+}
+
+type SchemaObject = {
+  type?: string;
+  properties?: Record<string, SchemaObject>;
+  [key: string]: unknown;
+};
+
+/**
+ * AWX serializers describe `related` and `summary_fields` as strings in the
+ * generated swagger, but the API returns objects. Widen exactly those
+ * properties so fixtures can carry realistic data; everything else in the
+ * schema stays enforced.
+ */
+function widenAwxObjectFields(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  for (const schema of Object.values(schemas)) {
+    for (const field of ['related', 'summary_fields']) {
+      const property = schema.properties?.[field];
+      if (property?.type === 'string') {
+        schema.properties![field] = {
+          type: 'object',
+          additionalProperties: true,
+          readOnly: property.readOnly,
+        };
+      }
+    }
+  }
+}
