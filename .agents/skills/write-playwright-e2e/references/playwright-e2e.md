@@ -261,6 +261,23 @@ exclude them; set `TAGS=@visual` to run them explicitly. Authors can refresh PR
 baselines with `/update-visual-baselines`; the weekly full refresh on `devel`
 remains the drift backstop.
 
+### Integration tests (MSW)
+
+`playwright/integration` is a separate layer with its own config
+(`playwright.integration.config.ts`): the production UI build with every
+API response mocked by MSW and validated against the OpenAPI specs. Prefer it
+for UI behavior (tables, empty and error states, forms) that does not need a
+real backend.
+
+- Put specs in `playwright/integration/tests/<area>/`. Import `test`/`expect`
+  from `playwright/integration/support/fixtures`; seed data with
+  `mockDb.seed(collections.x, [buildX({...})])`; override with `network.use(...)`.
+- A test fails on any unmocked request or contract violation; fix the handler
+  or factory, never disable the check.
+- Build first (`npm run -w @ansible/platform-ui build`), then
+  `npm run -w @ansible/playwright integration`.
+- Details: `playwright/integration/README.md`.
+
 ---
 
 ## Running tests

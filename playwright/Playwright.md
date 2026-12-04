@@ -82,27 +82,44 @@ Solution
    - or run from the CLI
      ```
      cd playwright
-     npm run mock
+     npm run live
      ```
 
 ### NPM scripts
 
-|   Script | Description                       |
-| -------: | --------------------------------- |
-|     mock | Run tests against a mock API.     |
-|     live | Run tests against a live server.  |
-| coverage | Open the coverage report.         |
-|    clean | Cleanup all tha old test results. |
+|               Script | Description                                                    |
+| -------------------: | -------------------------------------------------------------- |
+|                 live | Run tests against a live server.                               |
+|          integration | Run the integration tests (fully mocked API; see below).       |
+| integration:generate | Regenerate the OpenAPI types used by the integration handlers. |
+|    integration:check | Fail if the generated integration OpenAPI types are stale.     |
+|             coverage | Open the coverage report.                                      |
+|                clean | Cleanup all tha old test results.                              |
+
+### Integration tests (MSW)
+
+`playwright/integration` holds browser tests that run the production UI build
+with every API response mocked by MSW handlers and validated against the backend
+OpenAPI specs. They need no backend or credentials, and use their own config
+(`playwright.integration.config.ts`); `playwright.config.ts` ignores them:
+
+```bash
+npm run -w @ansible/platform-ui build
+npm run -w @ansible/playwright integration
+```
+
+See [integration/README.md](integration/README.md) for fixtures, seeding data,
+overriding handlers, and adding resources.
 
 ### Tags
 
 Tests should be tagged based on their capabilities. Tags are built into playwright and different playwright projects (i.e. "mock chromium") will default to the right flags.
 
-|       Tag | Description                                                                           |
-| --------: | ------------------------------------------------------------------------------------- |
-| @not_mock | This test should not run when testing against the mock API                            |
-|  @upgrade | This test should only run against a server that is setup for upgrade                  |
-|    @tier1 | This test runs in the Tier 1 Jenkins nightly pipeline (green-path customer scenarios) |
+|       Tag | Description                                                                                   |
+| --------: | --------------------------------------------------------------------------------------------- |
+| @not_mock | This test should not run when testing against the mock API                                    |
+|  @upgrade | This test should only run against a server that is setup for upgrade                          |
+|    @tier1 | This test runs in the Tier 1 Jenkins nightly pipeline (green-path customer scenarios)         |
 |   @visual | Mock-backed visual regression test (mock Chromium only; excluded from Jenkins via `NOT_TAGS`) |
 
 ### Tier 1 Tagging Convention
