@@ -111,7 +111,9 @@ await page.getByRole('button', { name: 'Submit' }).click();
 - `exact: true` when similar text exists (e.g. "Name" and "Name @ timestamp")
 - Scope to containers (dialog, main, nav) when elements appear more than once
 - Check `playwright/commands/` for utilities before writing custom logic
-- Search existing tests: `rg "pattern" playwright/tests/`
+- Search existing tests: `rg "pattern" playwright/tests/`. E2E specs live in
+  `playwright/tests/e2e/<area>/`; mocked integration specs live in
+  `playwright/integration/tests/<area>/`.
 
 #### 3. Table row selection — critical
 
