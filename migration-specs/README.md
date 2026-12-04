@@ -89,7 +89,7 @@ For each Cypress file, specify:
 ```yaml
 tests:
   - source: cypress/e2e/eda/my-feature/feature-crud.cy.ts
-    target: playwright/tests/integration/automation-decisions/my-feature/feature-crud.spec.ts
+    target: playwright/tests/e2e/automation-decisions/my-feature/feature-crud.spec.ts
     test_cases:
       - name: "can create a feature"
         complexity: medium

@@ -13,7 +13,7 @@ meta:
 # List of test files to migrate
 tests:
   - source: cypress/e2e/[service]/[category]/test-file.cy.ts
-    target: playwright/tests/integration/automation-[execution|decisions|content]/[category]/test-file.spec.ts
+    target: playwright/tests/e2e/automation-[execution|decisions|content]/[category]/test-file.spec.ts
     describe_block: "Main describe block name"
     test_cases:
       - name: "exact test name from it() block"
@@ -25,7 +25,7 @@ tests:
 
   # Add more test files as needed
   - source: cypress/e2e/[service]/[category]/another-test.cy.ts
-    target: playwright/tests/integration/automation-[execution|decisions|content]/[category]/another-test.spec.ts
+    target: playwright/tests/e2e/automation-[execution|decisions|content]/[category]/another-test.spec.ts
     describe_block: "Another describe block"
     test_cases:
       - name: "test case 1"
