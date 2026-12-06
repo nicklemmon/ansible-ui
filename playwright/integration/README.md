@@ -45,7 +45,7 @@ starts for E2E runs and the E2E setup projects never run here.
 (docs-only changes are skipped) and on pushes to `devel`. To keep it fast it
 caches `node_modules`, the Chromium headless shell, and the UI build. The build
 cache key is a hash of the UI sources (`frontend`, `framework`, `platform`,
-`locales`, `packages`, the lockfile), so a PR that only changes tests reuses
+`locales`, the lockfile, and the build command and config), so a PR that only changes tests reuses
 the build. It also runs `integration:check`. On failure, the HTML report,
 traces, and screenshots are uploaded as the `integration-report` artifact.
 

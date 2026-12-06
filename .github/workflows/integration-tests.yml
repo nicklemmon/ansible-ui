@@ -22,7 +22,8 @@ on:
 
 concurrency:
   group: integration-tests-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded PR runs only; every devel push should finish and warm the caches.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -61,8 +62,9 @@ jobs:
         id: ui
         run: |
           hash=$(git ls-files -s -- \
-            frontend framework platform locales packages \
-            package-lock.json tsconfig.json playwright/integration/vite.config.ts \
+            frontend framework platform locales \
+            package-lock.json tsconfig.json \
+            playwright/package.json playwright/integration/vite.config.ts \
             ':(exclude,glob)**/*.test.ts' ':(exclude,glob)**/*.test.tsx' \
             ':(exclude,glob)**/*.cy.ts' ':(exclude,glob)**/*.cy.tsx' \
             ':(exclude,glob)**/__mocks__/**' \
