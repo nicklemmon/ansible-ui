@@ -234,6 +234,8 @@ export function buildEdaProject(overrides: Partial<EdaProject> = {}): EdaProject
     organization_id: 1,
     eda_credential_id: null,
     signature_validation_credential_id: null,
+    update_revision_on_launch: false,
+    scm_update_cache_timeout: 0,
     created_at: mockDates.created,
     modified_at: mockDates.modified,
     ...overrides,
@@ -255,6 +257,7 @@ export function toProjectRead(project: EdaProject): EdaProjectRead {
     organization: { id: organizationId ?? 1, name: 'Default', description: '' },
     eda_credential: null,
     signature_validation_credential: null,
+    last_synced_at: project.import_state === 'completed' ? project.modified_at : null,
   };
 }
 
@@ -330,6 +333,7 @@ export function buildActivation(overrides: Partial<EdaActivation> = {}): EdaActi
     k8s_service_name: null,
     source_mappings: '',
     skip_audit_events: false,
+    restart_on_project_update: false,
     ...overrides,
   } as EdaActivation;
 }
