@@ -96,6 +96,14 @@ Solution
 |             coverage | Open the coverage report.                                      |
 |                clean | Cleanup all tha old test results.                              |
 
+### Test layout
+
+| Directory                   | Suite                                       | Config                             |
+| --------------------------- | ------------------------------------------- | ---------------------------------- |
+| `tests/e2e/<area>/`         | End-to-end tests against a real AAP backend | `playwright.config.ts`             |
+| `tests/visual/`             | Visual regression tests (mock Chromium)     | `playwright.config.ts`             |
+| `integration/tests/<area>/` | Integration tests with a fully mocked API   | `playwright.integration.config.ts` |
+
 ### Integration tests (MSW)
 
 `playwright/integration` holds browser tests that run the production UI build
