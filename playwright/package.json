@@ -6,6 +6,7 @@
     "clean": "rm -rf coverage test-results blob-report results.xml integration-report results-integration.xml",
     "live": "playwright test --project 'live chromium'",
     "compare": "playwright test --project 'live chromium' --grep @compare",
+    "integration:build": "cd ../platform && NODE_OPTIONS=--max-old-space-size=8192 vite build --config ../playwright/integration/vite.config.ts",
     "integration": "playwright test -c playwright.integration.config.ts",
     "integration:generate": "tsx integration/support/scripts/generate-openapi-types.ts",
     "integration:check": "tsx integration/support/scripts/generate-openapi-types.ts --check",

@@ -276,7 +276,7 @@ real backend.
   `mockDb.seed(collections.x, [buildX({...})])`; override with `network.use(...)`.
 - A test fails on any unmocked request or contract violation; fix the handler
   or factory, never disable the check.
-- Build first (`npm run -w @ansible/platform-ui build`), then
+- Build first (`npm run -w @ansible/playwright integration:build`), then
   `npm run -w @ansible/playwright integration`.
 - Details: `playwright/integration/README.md`.
 
