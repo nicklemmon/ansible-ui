@@ -113,8 +113,11 @@ jobs:
       - run: npm ci
         if: steps.cache.outputs.cache-hit != 'true'
       - uses: nrwl/nx-set-shas@v4
-      - run: npx nx affected -t ${{ matrix.script }} --base=origin/main --head=HEAD --verbose
+      # Compare against the PR's own base branch (devel, or the parent branch of a
+      # stacked PR). The default branch is devel; there is no main in forks.
+      - run: npx nx affected -t ${{ matrix.script }} --base="origin/$BASE_REF" --head=HEAD --verbose
         env:
+          BASE_REF: ${{ github.base_ref }}
           NODE_OPTIONS: ${{ matrix.script == 'eslint' && '--max-old-space-size=4096' || '' }}
 
   knip:
