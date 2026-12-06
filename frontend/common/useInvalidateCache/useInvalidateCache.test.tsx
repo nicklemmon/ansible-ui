@@ -1,8 +1,9 @@
 /* eslint-disable i18next/no-literal-string */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SWRConfig } from 'swr';
-import { describe, expect, it } from 'vitest';
+import { useState } from 'react';
+import useSWR, { SWRConfig } from 'swr';
+import { describe, expect, it, vi } from 'vitest';
 import { useClearCache } from './useInvalidateCache';
 
 function ClearAllComponent() {
@@ -23,7 +24,53 @@ function ClearByKeyComponent({ cacheKey }: { cacheKey: string }) {
   );
 }
 
+function ItemName({ fetcher }: { fetcher: (key: string) => Promise<string> }) {
+  const { data } = useSWR('/api/items/1/', fetcher);
+  return <p>{data ?? 'Loading'}</p>;
+}
+
+/** Mimics an edit form that saves, clears the item's cache, and navigates to the item page. */
+function EditThenShow({ fetcher }: { fetcher: (key: string) => Promise<string> }) {
+  const { clearCacheByKey } = useClearCache();
+  const [page, setPage] = useState<'edit' | 'details'>('edit');
+  return page === 'edit' ? (
+    <div>
+      <ItemName fetcher={fetcher} />
+      <button
+        onClick={() => {
+          clearCacheByKey('/api/items/1/');
+          setPage('details');
+        }}
+      >
+        Save
+      </button>
+    </div>
+  ) : (
+    <ItemName fetcher={fetcher} />
+  );
+}
+
 describe('useClearCache', () => {
+  it('should refetch a cleared key that remounts within the deduping interval', async () => {
+    const user = userEvent.setup();
+    let name = 'Before';
+    const fetcher = vi.fn(() => Promise.resolve(name));
+
+    render(
+      <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 60_000 }}>
+        <EditThenShow fetcher={fetcher} />
+      </SWRConfig>
+    );
+    expect(await screen.findByText('Before')).toBeInTheDocument();
+
+    name = 'After';
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('After')).toBeInTheDocument();
+    // One fetch for the first mount, and one revalidation that the remount reuses.
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it('should clear all cache when button is clicked', async () => {
     const user = userEvent.setup();
     const mockCache = new Map();
