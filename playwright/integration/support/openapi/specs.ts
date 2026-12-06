@@ -32,6 +32,7 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
   eda: {
     file: 'frontend/eda/interfaces/generated/openapi.json',
     toAppPath: (specPath) => `/api/eda/v1${specPath}`,
+    patch: (document) => addEdaMissingFields(document),
   },
   hub: {
     file: 'frontend/hub/interfaces/swagger.json',
@@ -84,6 +85,41 @@ type SchemaObject = {
   properties?: Record<string, SchemaObject>;
   [key: string]: unknown;
 };
+
+/**
+ * The committed EDA spec predates fields that the API returns and the UI
+ * reads (`frontend/eda/interfaces/EdaProject.ts` and
+ * `EdaRulebookActivation.ts`): project sync options and the activation
+ * restart-on-project-update flag. Add exactly those properties, optional, so
+ * fixtures can carry them and their types are still enforced.
+ */
+const edaMissingFields: Record<string, Record<string, SchemaObject>> = {
+  Project: {
+    update_revision_on_launch: { type: 'boolean' },
+    scm_update_cache_timeout: { type: 'integer' },
+  },
+  ProjectRead: {
+    update_revision_on_launch: { type: 'boolean' },
+    scm_update_cache_timeout: { type: 'integer' },
+    last_synced_at: { type: 'string', format: 'date-time', nullable: true, readOnly: true },
+  },
+  ActivationList: { restart_on_project_update: { type: 'boolean' } },
+  ActivationRead: { restart_on_project_update: { type: 'boolean' } },
+};
+
+function addEdaMissingFields(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  for (const [name, fields] of Object.entries(edaMissingFields)) {
+    const schema = schemas[name];
+    if (!schema?.properties) throw new Error(`EDA spec has no ${name} schema to patch`);
+    for (const [field, property] of Object.entries(fields)) {
+      if (field in schema.properties) {
+        throw new Error(`EDA spec already defines ${name}.${field}; remove the patch`);
+      }
+      schema.properties[field] = property;
+    }
+  }
+}
 
 /**
  * AWX serializers describe `related` and `summary_fields` as strings in the

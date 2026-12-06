@@ -155,7 +155,9 @@ responses are still validated at runtime.
 Current specs: Platform organizations (list, filter, pagination, delete,
 details, create wizard), Controller templates (list, delete) and inventories
 (list, details, create), and EDA rulebook activations (list, disable, details)
-and projects (create).
+and projects (list, edit, delete, bulk delete, sync, sync warnings, details, create, and
+update-on-launch options). Migration progress from the live suite is tracked in
+[MIGRATION.md](MIGRATION.md).
 
 ## OpenAPI contracts
 
@@ -194,6 +196,11 @@ Current patches:
 - **Controller:** `related` and `summary_fields` are typed as strings in the
   generated swagger but are objects in API responses. They are widened to
   objects.
+- **EDA:** the committed spec predates fields the API returns and the UI reads:
+  `update_revision_on_launch`, `scm_update_cache_timeout`, and
+  `last_synced_at` on projects, and `restart_on_project_update` on activations.
+  They are added as optional properties. The patch throws if the spec already
+  defines one of them, so it is removed when the spec is refreshed.
 
 ## Troubleshooting
 
