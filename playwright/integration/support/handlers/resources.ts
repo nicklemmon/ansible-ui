@@ -22,6 +22,7 @@ import { credentialLinkingHandlers } from './eda-credential-linking';
 import { credentialTypeHandlers } from './eda-credential-types';
 import { decisionEnvironmentHandlers } from './eda-decision-environments';
 import { eventStreamHandlers } from './eda-event-streams';
+import { rulebookActivationsHandlers } from './eda-rulebook-activations';
 
 /**
  * Default resource handlers backed by `MockDb`. Collections start empty, so
@@ -104,6 +105,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     ...credentialTypeHandlers(db),
     ...decisionEnvironmentHandlers(db),
     ...eventStreamHandlers(db),
+    ...rulebookActivationsHandlers(db),
     // EDA: the detail endpoint returns a richer shape than the list.
     eda.get('/api/eda/v1/activations/{id}/', ({ params, response }) => {
       const activation = db.get<EdaActivation>(collections.edaActivations, params.id);

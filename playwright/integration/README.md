@@ -174,6 +174,9 @@ Current specs (migration progress from the live suite is tracked in
   delete, details, edit, and create with pull policy and credential.
 - EDA event streams: list, filter, forwarding toggle, bulk delete, create, edit,
   delete, activations tab, in-use delete guard, and activation links.
+- EDA rulebook activations: list, disable, details, delete, bulk delete, restart
+  and restart alerts, create and edit forms (auto-restart, event persistence, event
+  stream mappings), and duplicate.
 
 ## OpenAPI contracts
 
@@ -217,11 +220,13 @@ Current patches:
   objects.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
-  `last_synced_at` on projects, `restart_on_project_update` on activations, and `pull_policy` on decision environments.
+  `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments, and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
   They are added as optional properties. The patch throws if the spec already
   defines one of them, so it is removed when the spec is refreshed.
 - **EDA:** `EventStreamOut.organization` is typed as a string but the API
   returns an organization reference; it is replaced with `OrganizationRef`.
+- **EDA:** `PATCH /activations/{id}/` and `POST /activations/{id}/copy/` are
+  missing from the spec and are added; the patch throws once the spec defines them.
 
 ## Troubleshooting
 

@@ -15,6 +15,10 @@ import {
 } from '@ansible/playwright/utils';
 import { expect, test, type Page } from '@playwright/test';
 
+// Event persistence form behavior is covered by the MSW integration spec
+// playwright/integration/tests/eda/rulebook-activations.spec.ts. Kept here: a create smoke against the
+// server's real Rule Engine credential type, plus the skipped backend-default-credential case.
+
 test.beforeEach(setupBefore({ path: '/decisions/rulebook-activations' }));
 test.afterEach(setupAfter);
 
@@ -131,88 +135,6 @@ test.describe('Rulebook Activations - Event Persistence', () => {
     }
   );
 
-  test(
-    'should edit rulebook activation to enable event persistence',
-    { tag: ['@not_mock'] },
-    async ({ page }) => {
-      const activationName = await RulebookActivation.ui.create(page, {
-        projectName,
-        credentialName,
-        decisionEnvironmentName,
-        organizationName,
-        disabled: true,
-      });
-
-      await expect(page.getByTestId('enable-persistence')).not.toBeVisible();
-
-      await page.getByRole('button', { name: 'Edit rulebook activation' }).click();
-      await enableEventPersistence(page, ruleEngineCredentialName);
-
-      await submitRulebookActivationForm(page, {
-        buttonName: 'Save rulebook activation',
-        method: 'PATCH',
-      });
-
-      await expect(page.getByRole('heading', { name: activationName, exact: true })).toBeVisible();
-      await expect(page.getByTestId('enable-persistence')).toBeVisible();
-      await expect(page.getByTestId('rule-engine-credential')).toHaveText(ruleEngineCredentialName);
-
-      await RulebookActivation.ui.delete(page, activationName);
-    }
-  );
-
-  test(
-    'should disable event persistence and clear credential selection',
-    { tag: ['@not_mock'] },
-    async ({ page }) => {
-      await navigateTo(page, 'Automation Decisions', 'Rulebook Activations');
-      await page.getByText('Create rulebook activation').click();
-
-      const activationName = createE2EName('disable-persistence');
-      await fillRulebookActivationCreateForm(page, {
-        name: activationName,
-        organizationName,
-        projectName,
-        decisionEnvironmentName,
-      });
-
-      const persistenceCheckbox = page.getByRole('checkbox', {
-        name: /Enable event persistence/i,
-      });
-      await persistenceCheckbox.check();
-
-      await expect(
-        page.getByRole('button', { name: /Event persistence credential/i })
-      ).toBeVisible();
-
-      await page.getByRole('button', { name: /Event persistence credential/i }).click();
-      const credentialSearch = page.locator('#rule-engine-credential-select-search input');
-      await expect(credentialSearch).toBeVisible();
-      await credentialSearch.fill(ruleEngineCredentialName);
-      await page.getByRole('option', { name: ruleEngineCredentialName, exact: true }).click();
-      await dismissOpenSelectMenus(page);
-
-      await expect(page.getByTestId('rule-engine-credential-select')).toContainText(
-        ruleEngineCredentialName
-      );
-
-      await persistenceCheckbox.uncheck();
-
-      await expect(
-        page.getByRole('button', { name: /Event persistence credential/i })
-      ).not.toBeVisible();
-      await expect(page.getByTestId('rule-engine-credential-select')).not.toBeVisible();
-
-      await persistenceCheckbox.check();
-      await expect(
-        page.getByRole('button', { name: /Event persistence credential/i })
-      ).toBeVisible();
-      await expect(page.getByTestId('rule-engine-credential-select')).not.toContainText(
-        ruleEngineCredentialName
-      );
-    }
-  );
-
   // Skipped: AAP installs a hidden default rule engine credential (_DEFAULT_EDA_RULE_ENGINE_CREDS)
   // that is filtered from API responses (eda-server eda_credential.py). Because this credential
   // always exists at install time, enabling persistence without selecting a credential never
@@ -247,97 +169,6 @@ test.describe('Rulebook Activations - Event Persistence', () => {
 
       await expect(page.getByText(/no default EDA Rule Engine credential found/i)).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Create rulebook activation' })).toBeVisible();
-    }
-  );
-
-  test(
-    'should allow submission when persistence is disabled without credential',
-    { tag: ['@not_mock'] },
-    async ({ page }) => {
-      await navigateTo(page, 'Automation Decisions', 'Rulebook Activations');
-      await page.getByText('Create rulebook activation').click();
-
-      const activationName = createE2EName('no-persistence');
-      await fillRulebookActivationCreateForm(page, {
-        name: activationName,
-        organizationName,
-        projectName,
-        decisionEnvironmentName,
-      });
-
-      await setRulebookActivationEnabledSwitch(page, false);
-
-      const persistenceCheckbox = page.getByRole('checkbox', {
-        name: /Enable event persistence/i,
-      });
-      await expect(persistenceCheckbox).not.toBeChecked();
-      await expect(
-        page.getByRole('button', { name: /Event persistence credential/i })
-      ).not.toBeVisible();
-
-      await submitRulebookActivationForm(page, {
-        buttonName: 'Create rulebook activation',
-        method: 'POST',
-      });
-
-      await expect(page.getByRole('heading', { name: activationName, exact: true })).toBeVisible();
-      await expect(page.getByTestId('enable-persistence')).not.toBeVisible();
-
-      await RulebookActivation.ui.delete(page, activationName);
-    }
-  );
-
-  test(
-    'should nullify credential when editing to disable persistence after credential was selected',
-    { tag: ['@not_mock'] },
-    async ({ page }) => {
-      await navigateTo(page, 'Automation Decisions', 'Rulebook Activations');
-      await page.getByText('Create rulebook activation').click();
-
-      const activationName = createE2EName('edit-disable-persistence');
-      await fillRulebookActivationCreateForm(page, {
-        name: activationName,
-        organizationName,
-        projectName,
-        decisionEnvironmentName,
-      });
-
-      await setRulebookActivationEnabledSwitch(page, false);
-      await enableEventPersistence(page, ruleEngineCredentialName);
-
-      await submitRulebookActivationForm(page, {
-        buttonName: 'Create rulebook activation',
-        method: 'POST',
-      });
-
-      await expect(page.getByRole('heading', { name: activationName, exact: true })).toBeVisible({
-        timeout: 15_000,
-      });
-      await expect(page.getByTestId('enable-persistence')).toBeVisible();
-      await expect(page.getByTestId('rule-engine-credential')).toHaveText(ruleEngineCredentialName);
-
-      await page.getByRole('button', { name: 'Edit rulebook activation' }).click();
-
-      const editPersistenceCheckbox = page.getByRole('checkbox', {
-        name: /Enable event persistence/i,
-      });
-      await expect(editPersistenceCheckbox).toBeChecked();
-      await editPersistenceCheckbox.uncheck();
-
-      await expect(
-        page.getByRole('button', { name: /Event persistence credential/i })
-      ).not.toBeVisible();
-
-      await submitRulebookActivationForm(page, {
-        buttonName: 'Save rulebook activation',
-        method: 'PATCH',
-      });
-
-      await expect(page.getByRole('heading', { name: activationName, exact: true })).toBeVisible();
-      await expect(page.getByTestId('enable-persistence')).not.toBeVisible();
-      await expect(page.getByTestId('rule-engine-credential')).not.toBeVisible();
-
-      await RulebookActivation.ui.delete(page, activationName);
     }
   );
 });
