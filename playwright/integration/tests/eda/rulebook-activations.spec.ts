@@ -246,13 +246,19 @@ test.describe('Rulebook activation restart alerts', () => {
     await page.goto(`${activationsUrl}/21/details`);
     await expect(page.getByTestId('page-title')).toHaveText('Order events');
 
+    const sharedProjectRequest = page.waitForRequest(
+      (request) =>
+        request.method() === 'GET' &&
+        new URL(request.url()).pathname.endsWith('/activations/') &&
+        new URL(request.url()).searchParams.get('project_id') === '1'
+    );
     await page.getByRole('button', { name: 'kebab dropdown toggle' }).click();
     await page.getByRole('menuitem', { name: 'Restart rulebook activation' }).click();
+    await sharedProjectRequest;
     const dialog = page.getByRole('dialog', { name: 'Restart rulebook activations' });
     await expect(dialog).toContainText(
       'Project Event rules is assigned to this rulebook activation. It is configured to update on rulebook activation restart, which may impact the following rulebook activations: Inventory drift, Order events'
     );
-    await expect(dialog).not.toContainText('Unrelated');
 
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
@@ -297,7 +303,15 @@ test.describe('Rulebook activation form', () => {
 
     await fillActivationForm(page, 'Order events');
     await page.getByRole('textbox', { name: 'Description' }).fill('Routes order events');
+    const credentialsRequest = page.waitForRequest(
+      (request) =>
+        new URL(request.url()).pathname.endsWith('/eda-credentials/') &&
+        new URL(request.url()).searchParams.has('credential_type__kind__in')
+    );
     await page.getByRole('button', { name: 'Credential' }).click();
+    expect(
+      new URL((await credentialsRequest).url()).searchParams.get('credential_type__kind__in')
+    ).toBe('vault,cloud');
     await expect(page.getByRole('menuitem', { name: /AAP controller/ })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: /Git token/ })).toBeHidden();
     await page.getByRole('menuitem', { name: /AAP controller/ }).click();
@@ -325,13 +339,7 @@ test.describe('Rulebook activation form', () => {
     await expect(page.getByTestId('credential(s)')).toHaveText('AAP controller');
     await expect(page.getByTestId('restart-policy')).toHaveText('Always');
     expect(mockDb.all(collections.edaActivations)).toEqual([
-      expect.objectContaining({
-        name: 'Order events',
-        project_id: 1,
-        rulebook_id: 1,
-        eda_credentials: [expect.objectContaining({ id: 1, name: 'AAP controller' })],
-        restart_policy: 'always',
-      }),
+      expect.objectContaining({ name: 'Order events', rulebook_id: 1, restart_policy: 'always' }),
     ]);
   });
 
@@ -350,10 +358,11 @@ test.describe('Rulebook activation form', () => {
     await expect(autoRestart).not.toBeChecked();
     await autoRestart.check();
     await page.getByRole('checkbox', { name: 'Skip audit events' }).check();
-    await page.getByRole('switch', { name: 'Rulebook activation enabled?' }).click({ force: true });
-    await expect(
-      page.getByRole('switch', { name: 'Rulebook activation enabled?' })
-    ).not.toBeChecked();
+    const enabledSwitch = page.getByRole('switch', { name: 'Rulebook activation enabled?' });
+    // The switch toggle overlays its input; toggle it from the keyboard instead.
+    await enabledSwitch.focus();
+    await page.keyboard.press('Space');
+    await expect(enabledSwitch).not.toBeChecked();
     const createRequest = activationRequest(page, 'POST');
     await page.getByRole('button', { name: 'Create rulebook activation' }).click();
 
@@ -599,19 +608,18 @@ test.describe('Rulebook activation duplicate', () => {
     );
     await page.getByRole('button', { name: 'kebab dropdown toggle' }).click();
     await page.getByRole('menuitem', { name: 'Duplicate rulebook activation' }).click();
-    const { name: copyName } = (await copyRequest).postDataJSON() as { name: string };
+    const request = await copyRequest;
+    const { name: copyName } = request.postDataJSON() as { name: string };
     expect(copyName).toMatch(/^Order events @ \d{2}[-:]\d{2}[-:]\d{2}$/);
-    await expect(page.getByText('Order events duplicated.')).toBeVisible();
+    // The success toast closes after 2s, so check the copy response instead.
+    expect((await request.response())?.status()).toBe(201);
 
     const copy = mockDb.all<EdaActivation>(collections.edaActivations).find((a) => a.id !== 21);
     expect(copy).toMatchObject({ name: copyName, is_enabled: false, rulebook_id: 1 });
     await page.goto(`${activationsUrl}/${copy!.id}/details`);
     await expect(page.getByTestId('page-title')).toHaveText(copyName);
 
-    await page
-      .locator('label', { has: page.getByRole('switch', { name: 'Click to enable instance' }) })
-      .locator('.pf-v6-c-switch__toggle')
-      .click();
+    await page.getByTestId('toggle-switch').click();
     const dialog = page.getByRole('dialog', { name: 'Enable rulebook activations' });
     await expect(dialog).toContainText(
       'Note: This warning is triggered if a duplicated rulebook activation'

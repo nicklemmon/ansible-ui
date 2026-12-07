@@ -2163,6 +2163,28 @@ export interface components {
       previous?: string | null;
       results?: components['schemas']['UserList'][];
     };
+    /** @description Serializer for creating the Activation. */
+    PatchedActivationCreate: {
+      awx_token_id?: number | null;
+      decision_environment_id?: number;
+      description?: string;
+      eda_credentials?: number[] | null;
+      enable_persistence?: boolean;
+      extra_var?: string | null;
+      is_enabled?: boolean;
+      k8s_service_name?: string | null;
+      log_level?: components['schemas']['LogLevelEnum'];
+      name?: string;
+      organization_id?: number | null;
+      restart_on_project_update?: boolean;
+      restart_policy?: components['schemas']['RestartPolicyEnum'];
+      rule_engine_credential_id?: number | null;
+      rulebook_id?: number;
+      /** @description Skip audit events for activation */
+      skip_audit_events?: boolean;
+      /** @description Mapping between sources and event streams */
+      source_mappings?: string;
+    };
     PatchedCredentialTypeCreate: {
       description?: string;
       /** @description Injectors of the credential type */
@@ -3100,7 +3122,7 @@ export interface operations {
     };
     requestBody?: {
       content: {
-        'application/json': components['schemas']['ActivationCreate'];
+        'application/json': components['schemas']['PatchedActivationCreate'];
       };
     };
     responses: {
