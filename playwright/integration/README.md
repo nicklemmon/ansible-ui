@@ -52,14 +52,16 @@ traces, and screenshots are uploaded as the `integration-report` artifact.
 ## How a test works
 
 ```ts
-import { buildGatewayOrganization } from '../../support/factories';
-import { expect, test } from '../../support/fixtures';
-import { collections } from '../../support/handlers/resources';
+import { buildGatewayOrganization } from "../../support/factories";
+import { expect, test } from "../../support/fixtures";
+import { collections } from "../../support/handlers/resources";
 
-test('should list organizations', async ({ page, mockDb }) => {
-  mockDb.seed(collections.gatewayOrganizations, [buildGatewayOrganization({ name: 'Default' })]);
-  await page.goto('/access/organizations');
-  await expect(page.getByRole('link', { name: 'Default' })).toBeVisible();
+test("should list organizations", async ({ page, mockDb }) => {
+  mockDb.seed(collections.gatewayOrganizations, [
+    buildGatewayOrganization({ name: "Default" }),
+  ]);
+  await page.goto("/access/organizations");
+  await expect(page.getByRole("link", { name: "Default" })).toBeVisible();
 });
 ```
 
@@ -90,7 +92,7 @@ ids and timestamps. Override only what the test cares about:
 
 ```ts
 mockDb.seed(collections.controllerJobTemplates, [
-  buildJobTemplate({ id: 1, name: 'Patch Linux Hosts' }),
+  buildJobTemplate({ id: 1, name: "Patch Linux Hosts" }),
 ]);
 ```
 
@@ -112,13 +114,13 @@ a handler when a test needs a specific server reaction.
 ## Overriding a handler
 
 ```ts
-import { HttpResponse } from 'msw';
-import { controller } from '../../support/http';
+import { HttpResponse } from "msw";
+import { controller } from "../../support/http";
 
 network.use(
-  controller.get('/api/controller/v2/unified_job_templates/', ({ response }) =>
-    response.untyped(HttpResponse.json({ detail: 'boom' }, { status: 500 }))
-  )
+  controller.get("/api/controller/v2/unified_job_templates/", ({ response }) =>
+    response.untyped(HttpResponse.json({ detail: "boom" }, { status: 500 })),
+  ),
 );
 ```
 
@@ -154,13 +156,18 @@ responses are still validated at runtime.
    that still need handlers, and the contract-violations attachment lists
    responses that do not match the spec.
 
-Current specs: Platform organizations (list, filter, pagination, delete,
-details, create wizard), Controller templates (list, delete) and inventories
-(list, details, create), and EDA rulebook activations (list, disable, details),
-projects (list, edit, delete, bulk delete, sync, sync warnings, details, create, and
-update-on-launch options), and credentials (list, filter, details, create, edit,
-delete, bulk delete, and in-use deletes). Migration progress from the live suite is tracked in
-[MIGRATION.md](MIGRATION.md).
+Current specs (migration progress from the live suite is tracked in
+[MIGRATION.md](MIGRATION.md)):
+
+- Platform organizations: list, filter, pagination, delete, details, create wizard.
+- Controller templates (list, delete) and inventories (list, details, create).
+- EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
+  create, and update-on-launch options.
+- EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
+  in-use deletes.
+- EDA credential linking: testing external credentials, test failures, linking
+  and clearing fields, relinking on edit, the external-only credential picker, and
+  links on details pages.
 
 ## OpenAPI contracts
 
@@ -176,7 +183,7 @@ UI calls, and applies documented patches. `support/contract.ts` validates every
 mocked JSON response with Ajv. Paths without a spec must be listed in
 `unvalidatedPrefixes` there (Gateway, metrics, Lightspeed, and `/api/`); any
 other unknown `/api/` path is a violation. Endpoints the API serves but a
-committed spec omits (EDA credential input sources) go in
+committed spec omits (EDA credential input sources and the external credential test actions; entries may contain `{param}` segments) go in
 `undocumentedServicePaths`; they are accepted only when the spec has no match,
 and the contract fails to build once the spec documents them. It reports a violation when the endpoint or method is
 not in the spec, a success status is not documented, or the body does not match
