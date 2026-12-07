@@ -99,8 +99,10 @@ mockDb.seed(collections.controllerJobTemplates, [
 `contains`, `icontains`, `startswith`, `istartswith`, `endswith`,
 `iendswith`, `in`, `isnull`, `gt`, `gte`, `lt`, `lte`, `regex`, `iregex`),
 `or__` and `not__` prefixes, and comma-separated exact values (`type=a,b`).
-Filters the store cannot apply, such as related-field lookups
-(`organization__name__icontains`) or fields no record has, are ignored and
+Related-field lookups (`credential_type__kind=external`) follow nested
+objects in the stored records. Filters the store cannot apply, such as a
+related field the records only hold as an id (`organization__name__icontains`
+on a record with `organization_id`) or fields no record has, are ignored and
 listed in the `ignored-filters` attachment. Do not assert on the effect of an
 ignored filter; override the handler instead. Create, update, and delete handlers write to the store, so a
 page reloads with the change. Assert on server state with
@@ -154,13 +156,18 @@ responses are still validated at runtime.
    that still need handlers, and the contract-violations attachment lists
    responses that do not match the spec.
 
-Current specs: Platform organizations (list, filter, pagination, delete,
-details, create wizard), Controller templates (list, delete) and inventories
-(list, details, create), and EDA rulebook activations (list, disable, details),
-projects (list, edit, delete, bulk delete, sync, sync warnings, details, create, and
-update-on-launch options), and credentials (list, filter, details, create, edit,
-delete, bulk delete, and in-use deletes). Migration progress from the live suite is tracked in
-[MIGRATION.md](MIGRATION.md).
+Current specs (migration progress from the live suite is tracked in
+[MIGRATION.md](MIGRATION.md)):
+
+- Platform organizations: list, filter, pagination, delete, details, create wizard.
+- Controller templates (list, delete) and inventories (list, details, create).
+- EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
+  create, and update-on-launch options.
+- EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
+  in-use deletes.
+- EDA credential linking: testing external credentials, test failures, linking
+  and clearing fields, relinking on edit, the external-only credential picker, and
+  links on details pages.
 
 ## OpenAPI contracts
 
@@ -176,7 +183,7 @@ UI calls, and applies documented patches. `support/contract.ts` validates every
 mocked JSON response with Ajv. Paths without a spec must be listed in
 `unvalidatedPrefixes` there (Gateway, metrics, Lightspeed, and `/api/`); any
 other unknown `/api/` path is a violation. Endpoints the API serves but a
-committed spec omits (EDA credential input sources) go in
+committed spec omits (EDA credential input sources and the external credential test actions; entries may contain `{param}` segments) go in
 `undocumentedServicePaths`; they are accepted only when the spec has no match,
 and the contract fails to build once the spec documents them. It reports a violation when the endpoint or method is
 not in the spec, a success status is not documented, or the body does not match
