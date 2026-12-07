@@ -1,13 +1,19 @@
-import type { AnyHandler } from 'msw';
+import { http, HttpResponse, type AnyHandler } from 'msw';
 import type { MockDb } from '../db';
 import {
   buildEdaProject,
+  type EdaCredential,
+  type EdaCredentialCreate,
+  type EdaCredentialType,
+  maskSecretInputs,
   buildGatewayOrganization,
   buildInventory,
   type ControllerJobTemplate,
   type ControllerWorkflowJobTemplate,
   toActivationRead,
   toProjectRead,
+  mockDates,
+  type EdaOrganization,
   type EdaProject,
   type EdaActivation,
 } from '../factories';
@@ -28,6 +34,8 @@ export const collections = {
   controllerInventories: 'controller.inventories',
   controllerOrganizations: 'controller.organizations',
   edaActivations: 'eda.activations',
+  edaCredentials: 'eda.credentials',
+  edaCredentialTypes: 'eda.credential_types',
   edaOrganizations: 'eda.organizations',
   edaProjects: 'eda.projects',
 } as const;
@@ -88,7 +96,6 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     controller.get('/api/controller/v2/inventories/{id}/instance_groups/', ({ response }) =>
       response(200).json(emptyPage)
     ),
-    eda.get('/api/eda/v1/eda-credentials/', ({ response }) => response(200).json(emptyPage)),
 
     // EDA: the detail endpoint returns a richer shape than the list.
     eda.get('/api/eda/v1/activations/{id}/', ({ params, response }) => {
@@ -115,6 +122,66 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
       path: '/api/eda/v1/organizations/',
       methods: ['list', 'retrieve'],
     }),
+    // EDA credentials: the API takes ids on write and returns nested refs with
+    // secret inputs masked.
+    ...restCollection(db, {
+      collection: collections.edaCredentialTypes,
+      path: '/api/eda/v1/credential-types/',
+      methods: ['list', 'retrieve'],
+    }),
+    // Secret inputs are stored masked, so a test asserts the raw value on the
+    // request body. modified_at stays at the fixed mock date.
+    eda.post('/api/eda/v1/eda-credentials/', async ({ request, response }) => {
+      const body = await request.json();
+      if (!body || !db.get(collections.edaCredentialTypes, body.credential_type_id ?? '')) {
+        return response.untyped(
+          HttpResponse.json({ credential_type_id: ['Invalid credential type.'] }, { status: 400 })
+        );
+      }
+      const id = db.allocateId();
+      const credential = db.insert<EdaCredential>(collections.edaCredentials, {
+        ...toEdaCredential(db, body),
+        id,
+        managed: false,
+        references: null,
+        created_at: mockDates.created,
+        modified_at: mockDates.modified,
+      });
+      return response(201).json(credential);
+    }),
+    eda.patch('/api/eda/v1/eda-credentials/{id}/', async ({ params, request, response }) => {
+      const existing = db.get<EdaCredential>(collections.edaCredentials, params.id);
+      if (!existing) return response.untyped(notFound());
+      const body = (await request.json()) ?? {};
+      const changes = toEdaCredential(db, {
+        credential_type_id: existing.credential_type?.id ?? null,
+        organization_id: existing.organization.id,
+        name: existing.name,
+        ...body,
+        // Secret inputs left as `$encrypted$` keep their stored value.
+        inputs: { ...existing.inputs, ...body.inputs },
+      });
+      const credential = db.update<EdaCredential>(collections.edaCredentials, params.id, changes);
+      return response(200).json(credential!);
+    }),
+    // `references` is only filled in when the UI asks for it with `?refs=true`.
+    eda.get('/api/eda/v1/eda-credentials/{id}/', ({ params, query, response }) => {
+      const credential = db.get<EdaCredential>(collections.edaCredentials, params.id);
+      if (!credential) return response.untyped(notFound());
+      return response(200).json(
+        query.get('refs') === 'true' ? credential : { ...credential, references: null }
+      );
+    }),
+    ...restCollection(db, {
+      collection: collections.edaCredentials,
+      path: '/api/eda/v1/eda-credentials/',
+      methods: ['list', 'destroy'],
+      // EDA filters names by case-insensitive prefix.
+      filterLookups: { name: 'name__istartswith' },
+    }),
+    // External secret lookups. Not in the committed EDA spec, so unvalidated.
+    http.get('/api/eda/v1/credential-input-sources/', () => HttpResponse.json(emptyPage)),
+
     // Syncing queues an import; the project stays pending until a test moves it on.
     eda.post('/api/eda/v1/projects/{id}/sync/', ({ params, response }) => {
       const project = db.update<EdaProject>(collections.edaProjects, params.id, {
@@ -139,4 +206,32 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
         : response.untyped(notFound())
     ),
   ];
+}
+
+/** Maps an `EdaCredentialCreate` body to the fields of the stored `EdaCredential`. */
+function toEdaCredential(
+  db: MockDb,
+  body: Partial<EdaCredentialCreate>
+): Omit<EdaCredential, 'id' | 'managed' | 'created_at' | 'modified_at'> {
+  const type =
+    typeof body.credential_type_id === 'number'
+      ? db.get<EdaCredentialType>(collections.edaCredentialTypes, body.credential_type_id)
+      : undefined;
+  const organization = db.get<EdaOrganization>(
+    collections.edaOrganizations,
+    body.organization_id ?? 1
+  );
+  return {
+    name: body.name ?? '',
+    description: body.description ?? '',
+    credential_type: type
+      ? { id: type.id, name: type.name, namespace: type.namespace, kind: type.kind }
+      : null,
+    organization: {
+      id: body.organization_id ?? 1,
+      name: organization?.name ?? 'Default',
+      description: organization?.description ?? '',
+    },
+    inputs: maskSecretInputs(type, body.inputs ?? {}),
+  };
 }
