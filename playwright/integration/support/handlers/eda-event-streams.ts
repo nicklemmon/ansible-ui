@@ -59,10 +59,14 @@ export function eventStreamHandlers(db: MockDb): AnyHandler[] {
   return [
     eda.post('/api/eda/v1/event-streams/', async ({ request, response }) => {
       const body = await request.json();
-      if (!body?.name || body.eda_credential_id === undefined) {
-        return response.untyped(
-          HttpResponse.json({ eda_credential_id: ['This field is required.'] }, { status: 400 })
-        );
+      const missing = {
+        ...(!body?.name && { name: ['This field is required.'] }),
+        ...(body?.eda_credential_id === undefined && {
+          eda_credential_id: ['This field is required.'],
+        }),
+      };
+      if (Object.keys(missing).length) {
+        return response.untyped(HttpResponse.json(missing, { status: 400 }));
       }
       const { changes, error } = resolveRefs(body);
       if (error) return response.untyped(HttpResponse.json(error, { status: 400 }));
@@ -82,7 +86,9 @@ export function eventStreamHandlers(db: MockDb): AnyHandler[] {
       if (error) return response.untyped(HttpResponse.json(error, { status: 400 }));
       return response(200).json(db.update<EdaEventStream>(edaEventStreams, params.id, changes)!);
     }),
-    // Activations whose source mappings use this stream.
+    // Activations whose source mappings use this stream. This filters by
+    // activation.event_streams, so seeds must keep event_streams and
+    // source_mappings consistent.
     eda.get('/api/eda/v1/event-streams/{id}/activations/', ({ params, request, response }) => {
       const id = Number(params.id);
       if (!db.get(edaEventStreams, id)) return response.untyped(notFound());

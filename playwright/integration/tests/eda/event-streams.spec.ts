@@ -141,9 +141,11 @@ test.describe('EDA event stream form', () => {
     await page.getByRole('option', { name: 'Default' }).click();
     await page.getByRole('button', { name: 'Event stream type' }).click();
     // Only event stream credential types are offered.
+    const basicOption = page.getByRole('option', { name: basicEventStreamType.name });
+    await expect(basicOption).toBeVisible();
     await expect(page.getByRole('option', { name: 'Source Control' })).toBeHidden();
-    await page.getByRole('option', { name: basicEventStreamType.name }).click();
-    // Credentials are fetched when the select opens, filtered by the stream type's kind.
+    await basicOption.click();
+    // Credentials are fetched for the selected type, filtered by its kind.
     const credentialsRequest = page.waitForRequest((request) =>
       request.url().includes('/eda-credentials/?')
     );
@@ -151,7 +153,10 @@ test.describe('EDA event stream form', () => {
     expect(
       new URL((await credentialsRequest).url()).searchParams.get('credential_type__kind')
     ).toBe('basic');
-    await page.getByRole('option', { name: 'Webhook auth', exact: true }).click();
+    const webhookAuthOption = page.getByRole('option', { name: 'Webhook auth', exact: true });
+    await expect(webhookAuthOption).toBeVisible();
+    await expect(page.getByRole('option', { name: 'GitHub token' })).toBeHidden();
+    await webhookAuthOption.click();
     await page.getByRole('textbox', { name: 'Headers' }).fill('X-Request-Id');
 
     const createRequest = page.waitForRequest(
@@ -234,6 +239,8 @@ test.describe('EDA event stream details', () => {
   });
 
   test('should link an event stream and the activations that use it', async ({ page, mockDb }) => {
+    // The activations mock filters by activation.event_streams, while the UI reads
+    // source_mappings; keep both consistent when seeding.
     const eventStream = buildEventStream({ id: 1, name: 'Orders webhook' });
     mockDb.seed(edaEventStreams, [eventStream]);
     mockDb.seed(collections.edaActivations, [
@@ -262,8 +269,10 @@ test.describe('EDA event stream details', () => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('tab', { name: 'Activations' }).click();
+    const orderEventsLink = page.getByRole('link', { name: 'Order events' });
+    await expect(orderEventsLink).toBeVisible();
     await expect(page.getByRole('link', { name: 'Unrelated activation' })).toBeHidden();
-    await page.getByRole('link', { name: 'Order events' }).click();
+    await orderEventsLink.click();
     await expect(page.getByTestId('page-title')).toHaveText('Order events');
 
     await page.getByRole('link', { name: 'Orders webhook' }).click();

@@ -48,8 +48,6 @@ const emptyPage = { count: 0, next: null, previous: null, results: [] };
 
 export function resourceHandlers(db: MockDb): AnyHandler[] {
   return [
-    ...eventStreamHandlers(db),
-
     // Gateway
     ...restCollection(db, {
       collection: collections.gatewayOrganizations,
@@ -105,6 +103,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
 
     ...credentialTypeHandlers(db),
     ...decisionEnvironmentHandlers(db),
+    ...eventStreamHandlers(db),
     // EDA: the detail endpoint returns a richer shape than the list.
     eda.get('/api/eda/v1/activations/{id}/', ({ params, response }) => {
       const activation = db.get<EdaActivation>(collections.edaActivations, params.id);
