@@ -1,4 +1,4 @@
-import { http, HttpResponse, type AnyHandler } from 'msw';
+import { HttpResponse, type AnyHandler } from 'msw';
 import type { MockDb } from '../db';
 import type { EdaCredential, EdaCredentialType } from '../factories';
 import { buildCustomEdaCredentialType } from '../factories/eda-credential-types';
@@ -6,10 +6,16 @@ import { eda, notFound } from '../http';
 import { collections } from './resources';
 
 /**
- * Write handlers for EDA credential types, and the credential list filtered by
- * type that the credential type Credentials tab requests. List and retrieve
- * come from the shared `restCollection` in `resources.ts`.
+ * Write handlers for EDA credential types. List and retrieve come from the
+ * shared `restCollection` in `resources.ts`, as does the credential list the
+ * Credentials tab requests (`credential_type_id` maps to `credential_type__id`).
+ *
+ * Like the API, managed types reject edits and deletes with 403, and a type that
+ * credentials still use rejects deletes with 409.
  */
+const managedError = () =>
+  HttpResponse.json({ detail: 'Managed credential types cannot be modified.' }, { status: 403 });
+
 export function credentialTypeHandlers(db: MockDb): AnyHandler[] {
   return [
     // The API stores only the writable fields; a new type is custom (not managed).
@@ -30,6 +36,9 @@ export function credentialTypeHandlers(db: MockDb): AnyHandler[] {
     }),
     // The edit form sends the whole record back; only writable fields change.
     eda.patch('/api/eda/v1/credential-types/{id}/', async ({ params, request, response }) => {
+      const existing = db.get<EdaCredentialType>(collections.edaCredentialTypes, params.id);
+      if (!existing) return response.untyped(notFound());
+      if (existing.managed) return response.untyped(managedError());
       const { name, description, inputs, injectors } = (await request.json()) ?? {};
       const changes = Object.fromEntries(
         Object.entries({ name, description, inputs, injectors }).filter(
@@ -41,30 +50,25 @@ export function credentialTypeHandlers(db: MockDb): AnyHandler[] {
         params.id,
         changes
       );
-      return credentialType ? response(200).json(credentialType) : response.untyped(notFound());
+      return response(200).json(credentialType!);
     }),
-    eda.delete('/api/eda/v1/credential-types/{id}/', ({ params, response }) =>
-      db.remove(collections.edaCredentialTypes, params.id)
-        ? response(204).empty()
-        : response.untyped(notFound())
-    ),
-    // `credential_type_id` filters on the nested `credential_type.id`, which the
-    // store cannot apply. Other credential lists fall through to resources.ts.
-    http.get('/api/eda/v1/eda-credentials/', ({ request }) => {
-      const url = new URL(request.url);
-      const typeId = url.searchParams.get('credential_type_id');
-      if (typeId === null) return undefined;
-      url.searchParams.delete('credential_type_id');
-      const name = url.searchParams.get('name');
-      if (name !== null) {
-        // EDA filters names by case-insensitive prefix.
-        url.searchParams.delete('name');
-        url.searchParams.set('name__istartswith', name);
-      }
-      const credentials = db
+    eda.delete('/api/eda/v1/credential-types/{id}/', ({ params, response }) => {
+      const existing = db.get<EdaCredentialType>(collections.edaCredentialTypes, params.id);
+      if (!existing) return response.untyped(notFound());
+      if (existing.managed) return response.untyped(managedError());
+      const inUse = db
         .all<EdaCredential>(collections.edaCredentials)
-        .filter((credential) => String(credential.credential_type?.id) === typeId);
-      return HttpResponse.json(db.paginate(credentials, url));
+        .some((credential) => String(credential.credential_type?.id) === String(existing.id));
+      if (inUse) {
+        return response.untyped(
+          HttpResponse.json(
+            { detail: 'Credential type is referenced by credentials and cannot be deleted.' },
+            { status: 409 }
+          )
+        );
+      }
+      db.remove(collections.edaCredentialTypes, params.id);
+      return response(204).empty();
     }),
   ];
 }
