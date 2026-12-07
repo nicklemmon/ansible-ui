@@ -21,6 +21,7 @@ import { controller, eda, notFound, restCollection } from '../http';
 import { credentialLinkingHandlers } from './eda-credential-linking';
 import { credentialTypeHandlers } from './eda-credential-types';
 import { decisionEnvironmentHandlers } from './eda-decision-environments';
+import { eventStreamHandlers } from './eda-event-streams';
 
 /**
  * Default resource handlers backed by `MockDb`. Collections start empty, so
@@ -47,6 +48,8 @@ const emptyPage = { count: 0, next: null, previous: null, results: [] };
 
 export function resourceHandlers(db: MockDb): AnyHandler[] {
   return [
+    ...eventStreamHandlers(db),
+
     // Gateway
     ...restCollection(db, {
       collection: collections.gatewayOrganizations,

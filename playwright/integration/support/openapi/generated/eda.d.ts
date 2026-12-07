@@ -1656,7 +1656,7 @@ export interface components {
       readonly modified_at: string;
       /** @description The name of the webhook */
       name: string;
-      readonly organization: string;
+      readonly organization: components['schemas']['OrganizationRef'];
       readonly owner: string;
       /** @description The content recieved, when in test mode, stored as a yaml string */
       readonly test_content: string;
