@@ -159,7 +159,9 @@ const edaMissingOperations: Record<string, Record<string, unknown>> = {
       parameters: [{ in: 'path', name: 'id', schema: { type: 'integer' }, required: true }],
       requestBody: {
         content: {
-          'application/json': { schema: { $ref: '#/components/schemas/ActivationCreate' } },
+          'application/json': {
+            schema: { $ref: '#/components/schemas/PatchedActivationCreate' },
+          },
         },
       },
       responses: {
@@ -200,6 +202,15 @@ const edaMissingOperations: Record<string, Record<string, unknown>> = {
 };
 
 function addEdaMissingOperations(document: OpenApiDocument) {
+  // A partial update takes any subset of the create fields, so its body is
+  // `ActivationCreate` without the required list.
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  if (!schemas.ActivationCreate) throw new Error('EDA spec has no ActivationCreate schema');
+  if (schemas.PatchedActivationCreate) {
+    throw new Error('EDA spec already defines PatchedActivationCreate; remove the patch');
+  }
+  const { required: _required, ...patchedActivationCreate } = schemas.ActivationCreate;
+  schemas.PatchedActivationCreate = patchedActivationCreate;
   for (const [specPath, operations] of Object.entries(edaMissingOperations)) {
     const item = (document.paths[specPath] ??= {});
     for (const [method, operation] of Object.entries(operations)) {

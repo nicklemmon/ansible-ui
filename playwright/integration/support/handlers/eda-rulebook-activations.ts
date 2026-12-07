@@ -1,5 +1,5 @@
 import jsyaml from 'js-yaml';
-import { http, HttpResponse, type AnyHandler } from 'msw';
+import { HttpResponse, type AnyHandler } from 'msw';
 import type { MockDb } from '../db';
 import {
   buildActivation,
@@ -166,17 +166,13 @@ export function toActivationDetail(db: MockDb, activation: EdaActivation): EdaAc
   } as EdaActivationRead;
 }
 
-/** EDA filters credentials by their type's kind or namespace, which `MockDb` cannot apply. */
-const credentialTypeFilters = {
-  credential_type__kind__in: 'kind',
-  credential_type__namespace__in: 'namespace',
-} as const;
-
 export function rulebookActivationsHandlers(db: MockDb): AnyHandler[] {
   const getActivation = (id: number | string) =>
     db.get<EdaActivation>(collections.edaActivations, id);
 
   return [
+    // Every activation runs on podman here, so the form never shows the
+    // k8s-only `k8s_service_name` input; a spec that needs it overrides this.
     eda.get('/api/eda/v1/config/', ({ response }) =>
       response(200).json({ time_zone: 'UTC', version: '1.2.0', deployment_type: 'podman' })
     ),
@@ -201,7 +197,17 @@ export function rulebookActivationsHandlers(db: MockDb): AnyHandler[] {
       return response(201).json(toActivationDetail(db, activation));
     }),
     eda.patch('/api/eda/v1/activations/{id}/', async ({ params, request, response }) => {
-      if (!getActivation(params.id)) return response.untyped(notFound());
+      const existing = getActivation(params.id);
+      if (!existing) return response.untyped(notFound());
+      // The API only edits disabled activations; the UI disables the edit action otherwise.
+      if (existing.is_enabled) {
+        return response.untyped(
+          HttpResponse.json(
+            { detail: 'Activation must be disabled before it can be edited.' },
+            { status: 400 }
+          )
+        );
+      }
       const body = ((await request.json()) ?? {}) as Record<string, unknown>;
       const activation = db.update<EdaActivation>(
         collections.edaActivations,
@@ -263,29 +269,6 @@ export function rulebookActivationsHandlers(db: MockDb): AnyHandler[] {
           rulebook_hash,
         })),
       });
-    }),
-    // Credential selects filter by credential type; other credential lists fall
-    // through to the default credential handlers.
-    http.get('/api/eda/v1/eda-credentials/', ({ request }) => {
-      const url = new URL(request.url);
-      const typeFilters = Object.entries(credentialTypeFilters).flatMap(([param, field]) => {
-        const value = url.searchParams.get(param);
-        url.searchParams.delete(param);
-        return value === null ? [] : [{ field, values: value.split(',') }];
-      });
-      if (!typeFilters.length) return undefined;
-      const name = url.searchParams.get('name');
-      url.searchParams.delete('name');
-      if (name !== null) url.searchParams.set('name__istartswith', name);
-      const credentials = db
-        .all<EdaCredential>(collections.edaCredentials)
-        .filter((credential) =>
-          typeFilters.every(({ field, values }) =>
-            values.includes(credential.credential_type?.[field] ?? '')
-          )
-        );
-      const page = db.paginate(credentials, url);
-      return HttpResponse.json({ ...page, results: page.results.map(withoutReferences) });
     }),
   ];
 }
