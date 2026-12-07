@@ -12,6 +12,7 @@ import {
   buildCustomEdaCredentialType,
   toCredentialTypeRef,
 } from '../../support/factories/eda-credential-types';
+import type { MockDb } from '../../support/db';
 import { expect, test } from '../../support/fixtures';
 import { collections } from '../../support/handlers/resources';
 import { eda } from '../../support/http';
@@ -56,6 +57,7 @@ test.describe('EDA credential types list', () => {
     await expect(dialog).toBeHidden();
 
     await expect(page.getByRole('link', { name: 'Obsolete A' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Obsolete B' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Keep me' })).toBeVisible();
     expect(
       mockDb.all<EdaCredentialType>(collections.edaCredentialTypes).map((type) => type.name)
@@ -110,7 +112,9 @@ test.describe('EDA credential type form', () => {
 
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Broken type');
     await fillEditor(page, page.locator('#inputs'), 'random');
-    const createRequest = page.waitForRequest((request) => request.method() === 'POST');
+    const createRequest = page.waitForRequest(
+      (request) => request.method() === 'POST' && request.url().endsWith('/credential-types/')
+    );
     await page.getByRole('button', { name: 'Create credential type' }).click();
 
     expect((await createRequest).postDataJSON()).toMatchObject({
@@ -132,7 +136,9 @@ test.describe('EDA credential type form', () => {
     await expect(page.getByRole('heading', { name: 'Edit Webhook token' })).toBeVisible();
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Webhook secret');
     await page.getByRole('textbox', { name: 'Description' }).fill('Updated description');
-    const patchRequest = page.waitForRequest((request) => request.method() === 'PATCH');
+    const patchRequest = page.waitForRequest(
+      (request) => request.method() === 'PATCH' && request.url().endsWith('/credential-types/1/')
+    );
     await page.getByRole('button', { name: 'Save credential type' }).click();
 
     expect((await patchRequest).postDataJSON()).toMatchObject({
@@ -183,7 +189,7 @@ test.describe('EDA credential type form', () => {
 test.describe('EDA credential type credentials tab', () => {
   const customType = buildCustomEdaCredentialType({ id: 5, name: 'Webhook token' });
 
-  function seedCredentials(mockDb: import('../../support/db').MockDb) {
+  function seedCredentials(mockDb: MockDb) {
     mockDb.seed(collections.edaCredentialTypes, [
       buildEdaCredentialType(edaCredentialTypes.sourceControl),
       customType,
