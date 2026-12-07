@@ -115,8 +115,28 @@ const edaMissingFields: Record<string, Record<string, SchemaObject>> = {
   PatchedDecisionEnvironmentCreate: { pull_policy: edaPullPolicy },
 };
 
+/**
+ * Fields the generator typed as strings because the serializer computes them,
+ * but that the API returns as objects. `EventStreamOut.organization` is an
+ * organization reference (`OrganizationRef` in `frontend/eda/interfaces/generated/eda-api.ts`).
+ */
+const edaObjectFields: Record<string, Record<string, SchemaObject>> = {
+  EventStreamOut: {
+    organization: { allOf: [{ $ref: '#/components/schemas/OrganizationRef' }], readOnly: true },
+  },
+};
+
 function addEdaMissingFields(document: OpenApiDocument) {
   const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  for (const [name, fields] of Object.entries(edaObjectFields)) {
+    for (const [field, property] of Object.entries(fields)) {
+      const current = schemas[name]?.properties?.[field];
+      if (current?.type !== 'string') {
+        throw new Error(`EDA spec no longer types ${name}.${field} as a string; remove the patch`);
+      }
+      schemas[name].properties![field] = property;
+    }
+  }
   for (const [name, fields] of Object.entries(edaMissingFields)) {
     const schema = schemas[name];
     if (!schema?.properties) throw new Error(`EDA spec has no ${name} schema to patch`);
