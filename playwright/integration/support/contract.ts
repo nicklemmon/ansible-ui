@@ -27,11 +27,20 @@ const servicePrefixes: [prefix: string, service: OpenApiService][] = [
 const unvalidatedPrefixes = ['/api/gateway/', '/api/metrics/', '/api/lightspeed/'];
 const unvalidatedExact = ['/api/'];
 
+/**
+ * Endpoints the API serves but a committed service spec does not document.
+ * They are checked only after the spec has no match, and building the contract
+ * fails if an entry overlaps a documented path, so an entry can never switch
+ * off validation the spec provides.
+ */
+const undocumentedServicePaths = ['/api/eda/v1/credential-input-sources/'];
+
 /** Whether responses for this path are mocked without contract validation. */
 export function isUnvalidatedPath(pathname: string) {
   return (
     unvalidatedExact.includes(pathname) ||
-    unvalidatedPrefixes.some((prefix) => pathname.startsWith(prefix))
+    unvalidatedPrefixes.some((prefix) => pathname.startsWith(prefix)) ||
+    undocumentedServicePaths.some((prefix) => pathname.startsWith(prefix))
   );
 }
 
@@ -85,6 +94,14 @@ async function buildContract(service: OpenApiService): Promise<ServiceContract> 
   // AWX and EDA return relative pagination links such as `/api/eda/v1/x/?page=2`.
   ajv.addFormat('uri', true);
   ajv.addSchema(toJsonSchemaNullable(structuredClone(document)) as AnySchema, service);
+  for (const prefix of undocumentedServicePaths) {
+    const documented = Object.keys(document.paths).find((specPath) => specPath.startsWith(prefix));
+    if (documented) {
+      throw new Error(
+        `${documented} is now in the ${service} spec; remove ${prefix} from undocumentedServicePaths`
+      );
+    }
+  }
   return { document, matchers, ajv, validators: new Map() };
 }
 
@@ -134,7 +151,11 @@ export async function validateMockedResponse(
 
   const contract = await getContract(service);
   const matcher = contract.matchers.find((m) => m.regex.test(url.pathname));
-  if (!matcher) return fail(`Endpoint is not documented in the ${service} OpenAPI spec.`);
+  if (!matcher) {
+    return undocumentedServicePaths.some((prefix) => url.pathname.startsWith(prefix))
+      ? undefined
+      : fail(`Endpoint is not documented in the ${service} OpenAPI spec.`);
+  }
 
   const operation = contract.document.paths[matcher.template][method] as
     | { responses?: Record<string, ResponseObject> }

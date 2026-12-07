@@ -337,3 +337,121 @@ export function buildActivation(overrides: Partial<EdaActivation> = {}): EdaActi
     ...overrides,
   } as EdaActivation;
 }
+
+export type EdaCredentialType = EdaSchema<'CredentialType'>;
+export type EdaCredential = EdaSchema<'EdaCredential'>;
+export type EdaCredentialCreate = EdaSchema<'EdaCredentialCreate'>;
+
+interface CredentialTypeField {
+  id: string;
+  type: string;
+  label: string;
+  secret?: boolean;
+  [key: string]: unknown;
+}
+
+/** Managed EDA credential types, with the input fields the API defines for them. */
+export const edaCredentialTypes = {
+  sourceControl: {
+    id: 1,
+    name: 'Source Control',
+    namespace: 'scm',
+    kind: 'scm',
+    fields: [
+      { id: 'username', type: 'string', label: 'Username' },
+      { id: 'password', type: 'string', label: 'Password', secret: true },
+      {
+        id: 'ssh_key_data',
+        type: 'string',
+        label: 'SCM Private Key',
+        format: 'ssh_private_key',
+        secret: true,
+        multiline: true,
+      },
+      { id: 'ssh_key_unlock', type: 'string', label: 'Private Key Passphrase', secret: true },
+    ],
+  },
+  containerRegistry: {
+    id: 2,
+    name: 'Container Registry',
+    namespace: 'registry',
+    kind: 'registry',
+    fields: [
+      {
+        id: 'host',
+        type: 'string',
+        label: 'Authentication URL',
+        default: 'quay.io',
+        help_text: 'Authentication endpoint for the container registry.',
+      },
+      { id: 'username', type: 'string', label: 'Username' },
+      {
+        id: 'password',
+        type: 'string',
+        label: 'Password or Token',
+        secret: true,
+        help_text: 'A password or token used to authenticate with.',
+      },
+      { id: 'verify_ssl', type: 'boolean', label: 'Verify SSL', default: true },
+    ],
+    required: ['host'],
+  },
+} satisfies Record<
+  string,
+  {
+    id: number;
+    name: string;
+    namespace: string;
+    kind: string;
+    fields: CredentialTypeField[];
+    required?: string[];
+  }
+>;
+
+export function buildEdaCredentialType(
+  type: (typeof edaCredentialTypes)[keyof typeof edaCredentialTypes]
+): EdaCredentialType {
+  return {
+    id: type.id,
+    name: type.name,
+    namespace: type.namespace,
+    kind: type.kind,
+    description: '',
+    inputs: { fields: type.fields, ...('required' in type ? { required: type.required } : {}) },
+    injectors: {},
+    managed: true,
+    created_at: mockDates.created,
+    modified_at: mockDates.modified,
+  };
+}
+
+/** Returns credential inputs as the API does: secret values are replaced with `$encrypted$`. */
+export function maskSecretInputs(type: EdaCredentialType | undefined, inputs: object) {
+  const fields = ((type?.inputs as { fields?: CredentialTypeField[] } | undefined)?.fields ??
+    []) as CredentialTypeField[];
+  const secrets = new Set(fields.filter((field) => field.secret).map((field) => field.id));
+  return Object.fromEntries(
+    Object.entries(inputs).map(([key, value]) => [
+      key,
+      secrets.has(key) && value !== '' ? '$encrypted$' : value,
+    ])
+  );
+}
+
+export function buildEdaCredential(overrides: Partial<EdaCredential> = {}): EdaCredential {
+  const id = overrides.id ?? 1;
+  const { id: typeId, name, namespace, kind } = edaCredentialTypes.sourceControl;
+  return {
+    id,
+    name: `Credential ${id}`,
+    description: '',
+    credential_type: { id: typeId, name, namespace, kind },
+    inputs: { username: 'admin', password: '$encrypted$' },
+    managed: false,
+    organization: { id: 1, name: 'Default', description: '' },
+    references: null,
+    created_at: mockDates.created,
+    modified_at: mockDates.modified,
+    ...overrides,
+  } as EdaCredential;
+}

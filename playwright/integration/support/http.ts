@@ -26,6 +26,16 @@ async function readJsonObject(request: Request): Promise<Record<string, unknown>
     : undefined;
 }
 
+function withFilterLookups(url: URL, lookups: Record<string, string> = {}) {
+  for (const [param, lookup] of Object.entries(lookups)) {
+    // Like django-filter, a repeated parameter uses its last value.
+    const value = url.searchParams.getAll(param).at(-1);
+    url.searchParams.delete(param);
+    if (value !== undefined) url.searchParams.set(lookup, value);
+  }
+  return url;
+}
+
 const badRequest = () =>
   HttpResponse.json({ detail: 'JSON parse error - expected an object.' }, { status: 400 });
 
@@ -36,6 +46,11 @@ export interface RestCollectionOptions {
   path: string;
   /** Builds a full record from a POST body and the new id (defaults to the body plus the id). */
   create?: (body: Record<string, unknown>, id: number) => MockRecord;
+  /**
+   * Query parameters the API maps to a lookup, e.g. `{ name: 'name__istartswith' }`
+   * for an API whose `name` filter is a case-insensitive prefix match.
+   */
+  filterLookups?: Record<string, string>;
   /** Which REST verbs to register. Defaults to all. */
   methods?: ('list' | 'create' | 'retrieve' | 'update' | 'destroy')[];
 }
@@ -57,7 +72,11 @@ export function restCollection(db: MockDb, options: RestCollectionOptions): Http
 
   if (methods.has('list')) {
     handlers.push(
-      http.get(path, ({ request }) => HttpResponse.json(db.list(collection, new URL(request.url))))
+      http.get(path, ({ request }) =>
+        HttpResponse.json(
+          db.list(collection, withFilterLookups(new URL(request.url), options.filterLookups))
+        )
+      )
     );
   }
   if (methods.has('create')) {
