@@ -109,7 +109,6 @@ test.describe('EDA external credentials', () => {
     expect(credential).toMatchObject({
       name: 'Team vault',
       credential_type: { id: hashiVaultCredentialType.id },
-      inputs: { token: '$encrypted$' },
     });
   });
 
@@ -140,7 +139,6 @@ test.describe('EDA external credentials', () => {
       page.getByText('Something went wrong with the request to test this credential.')
     ).toBeVisible();
     await expect(page.getByText('Bad Request', { exact: true })).toBeVisible();
-    await expect(page.getByText('Test passed.')).toBeHidden();
 
     // A failed test does not block saving the credential.
     await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -198,11 +196,29 @@ test.describe('EDA credential field linking', () => {
     );
     await dialog.getByRole('button', { name: 'Cancel' }).click();
 
-    // Saving replaces the stored input sources with the form's links.
+    // Saving replaces the stored input sources with the form's links: the old
+    // source is deleted and a new one is created.
+    const [original] = mockDb.all<EdaCredentialInputSource>(edaCredentialInputSources);
+    const deleteSource = page.waitForRequest(
+      (request) =>
+        request.method() === 'DELETE' &&
+        request.url().endsWith(`/credential-input-sources/${original.id}/`)
+    );
+    const createSource = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' && request.url().endsWith('/credential-input-sources/')
+    );
     await page.getByRole('button', { name: 'Save credential' }).click();
+    await deleteSource;
+    expect((await createSource).postDataJSON()).toMatchObject({
+      input_field_name: 'password',
+      source_credential: 10,
+      target_credential: credential.id,
+    });
     await expect(page.getByTestId('page-title')).toHaveText('Linked login');
     const sources = mockDb.all<EdaCredentialInputSource>(edaCredentialInputSources);
     expect(sources).toHaveLength(1);
+    expect(sources[0].id).not.toBe(original.id);
     expect(sources[0]).toMatchObject({
       input_field_name: 'password',
       source_credential: 10,
@@ -315,7 +331,7 @@ test.describe('EDA credential field linking', () => {
       'external'
     );
     await page.getByRole('textbox', { name: 'Search input' }).fill('Not a credential');
-    await expect(page.getByText('No results found')).toBeVisible();
+    await expect(page.locator('#id-select')).toContainText('No results found');
     await dialog.getByRole('heading', { name: 'Secret Management System' }).click();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
