@@ -178,8 +178,8 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
       collection: collections.edaCredentials,
       path: '/api/eda/v1/eda-credentials/',
       methods: ['list', 'destroy'],
-      // EDA filters names by case-insensitive prefix.
-      filterLookups: { name: 'name__istartswith' },
+      // EDA filters names by case-insensitive prefix; the type id is nested.
+      filterLookups: { name: 'name__istartswith', credential_type_id: 'credential_type__id' },
     }),
 
     // Syncing queues an import; the project stays pending until a test moves it on.

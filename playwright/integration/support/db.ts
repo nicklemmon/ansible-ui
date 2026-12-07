@@ -183,12 +183,11 @@ function fieldPredicate(key: string, value: string, records: MockRecord[]): Pred
   const segments = (negate ? key.slice(5) : key).split('__');
   const lookup =
     segments.length > 1 && lookups.has(segments[segments.length - 1]) ? segments.pop()! : 'exact';
-  if (segments.length !== 1) return undefined;
-  const [field] = segments;
-  if (!records.some((record) => field in fieldsOf(record))) return undefined;
+  // Related-field lookups such as `credential_type__kind` follow nested objects.
+  if (!records.some((record) => hasPath(fieldsOf(record), segments))) return undefined;
 
   const matches = (record: MockRecord) => {
-    const actual = fieldsOf(record)[field];
+    const actual = valueAt(fieldsOf(record), segments);
     const text = actual === null || actual === undefined ? '' : String(actual);
     const lower = text.toLowerCase();
     const wanted = value.toLowerCase();
@@ -226,6 +225,24 @@ function fieldPredicate(key: string, value: string, records: MockRecord[]): Pred
     }
   };
   return negate ? (record) => !matches(record) : matches;
+}
+
+function hasPath(record: Record<string, unknown>, path: string[]) {
+  let current: unknown = record;
+  for (const segment of path) {
+    if (!current || typeof current !== 'object' || !(segment in current)) return false;
+    current = (current as Record<string, unknown>)[segment];
+  }
+  return true;
+}
+
+function valueAt(record: Record<string, unknown>, path: string[]): unknown {
+  let current: unknown = record;
+  for (const segment of path) {
+    if (!current || typeof current !== 'object') return undefined;
+    current = (current as Record<string, unknown>)[segment];
+  }
+  return current;
 }
 
 function compare(actual: unknown, value: string, lookup: 'gt' | 'gte' | 'lt' | 'lte') {

@@ -52,16 +52,14 @@ traces, and screenshots are uploaded as the `integration-report` artifact.
 ## How a test works
 
 ```ts
-import { buildGatewayOrganization } from "../../support/factories";
-import { expect, test } from "../../support/fixtures";
-import { collections } from "../../support/handlers/resources";
+import { buildGatewayOrganization } from '../../support/factories';
+import { expect, test } from '../../support/fixtures';
+import { collections } from '../../support/handlers/resources';
 
-test("should list organizations", async ({ page, mockDb }) => {
-  mockDb.seed(collections.gatewayOrganizations, [
-    buildGatewayOrganization({ name: "Default" }),
-  ]);
-  await page.goto("/access/organizations");
-  await expect(page.getByRole("link", { name: "Default" })).toBeVisible();
+test('should list organizations', async ({ page, mockDb }) => {
+  mockDb.seed(collections.gatewayOrganizations, [buildGatewayOrganization({ name: 'Default' })]);
+  await page.goto('/access/organizations');
+  await expect(page.getByRole('link', { name: 'Default' })).toBeVisible();
 });
 ```
 
@@ -92,7 +90,7 @@ ids and timestamps. Override only what the test cares about:
 
 ```ts
 mockDb.seed(collections.controllerJobTemplates, [
-  buildJobTemplate({ id: 1, name: "Patch Linux Hosts" }),
+  buildJobTemplate({ id: 1, name: 'Patch Linux Hosts' }),
 ]);
 ```
 
@@ -101,8 +99,10 @@ mockDb.seed(collections.controllerJobTemplates, [
 `contains`, `icontains`, `startswith`, `istartswith`, `endswith`,
 `iendswith`, `in`, `isnull`, `gt`, `gte`, `lt`, `lte`, `regex`, `iregex`),
 `or__` and `not__` prefixes, and comma-separated exact values (`type=a,b`).
-Filters the store cannot apply, such as related-field lookups
-(`organization__name__icontains`) or fields no record has, are ignored and
+Related-field lookups (`credential_type__kind=external`) follow nested
+objects in the stored records. Filters the store cannot apply, such as a
+related field the records only hold as an id (`organization__name__icontains`
+on a record with `organization_id`) or fields no record has, are ignored and
 listed in the `ignored-filters` attachment. Do not assert on the effect of an
 ignored filter; override the handler instead. Create, update, and delete handlers write to the store, so a
 page reloads with the change. Assert on server state with
@@ -114,13 +114,13 @@ a handler when a test needs a specific server reaction.
 ## Overriding a handler
 
 ```ts
-import { HttpResponse } from "msw";
-import { controller } from "../../support/http";
+import { HttpResponse } from 'msw';
+import { controller } from '../../support/http';
 
 network.use(
-  controller.get("/api/controller/v2/unified_job_templates/", ({ response }) =>
-    response.untyped(HttpResponse.json({ detail: "boom" }, { status: 500 })),
-  ),
+  controller.get('/api/controller/v2/unified_job_templates/', ({ response }) =>
+    response.untyped(HttpResponse.json({ detail: 'boom' }, { status: 500 }))
+  )
 );
 ```
 
