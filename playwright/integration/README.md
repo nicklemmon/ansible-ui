@@ -172,6 +172,8 @@ Current specs (migration progress from the live suite is tracked in
   edit, custom fields in the credential form, and the Credentials tab list and delete.
 - EDA decision environments: list, filter, delete, bulk delete, in-use forced
   delete, details, edit, and create with pull policy and credential.
+- EDA event streams: list, filter, forwarding toggle, bulk delete, create, edit,
+  delete, activations tab, in-use delete guard, and activation links.
 
 ## OpenAPI contracts
 
@@ -218,6 +220,8 @@ Current patches:
   `last_synced_at` on projects, `restart_on_project_update` on activations, and `pull_policy` on decision environments.
   They are added as optional properties. The patch throws if the spec already
   defines one of them, so it is removed when the spec is refreshed.
+- **EDA:** `EventStreamOut.organization` is typed as a string but the API
+  returns an organization reference; it is replaced with `OrganizationRef`.
 
 ## Troubleshooting
 

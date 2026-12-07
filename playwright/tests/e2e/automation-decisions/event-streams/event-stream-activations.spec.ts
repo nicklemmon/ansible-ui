@@ -1,3 +1,6 @@
+// Event stream activations, links, and the in-use delete guard are covered by the MSW
+// integration spec playwright/integration/tests/eda/event-streams.spec.ts. This test stays
+// live because it maps a real rulebook source to the event stream.
 import { edaAPI } from '@ansible/playwright/commands/apiClient';
 import { clickTableRow } from '@ansible/playwright/commands/clickTableRow';
 import { isSaaS } from '@ansible/playwright/commands/getTopologyType';
@@ -196,73 +199,6 @@ test.describe('Event Stream and Rulebook Activation Integration', () => {
         ).toBeVisible();
         await page.getByRole('tab', { name: 'Activations' }).click();
         await expect(page.getByText(rulebookActivationName)).toBeVisible();
-      });
-
-      await test.step('Clean up activation', async () => {
-        await RulebookActivation.ui.delete(page, rulebookActivationName);
-      });
-    }
-  );
-
-  test(
-    'should disable delete action for event stream when it is used by an activation',
-    { tag: ['@not_mock'] },
-    async ({ page }) => {
-      test.setTimeout(180000);
-
-      let rulebookActivationName: string;
-
-      await test.step('Create rulebook activation with event stream mapping', async () => {
-        // Create activation as disabled to avoid timing issues
-        rulebookActivationName = await RulebookActivation.ui.create(page, {
-          projectName,
-          credentialName: credential.name,
-          decisionEnvironmentName: decisionEnvironment.name,
-          organizationName: organization.name,
-          disabled: true,
-        });
-
-        // Edit activation to add event stream mapping
-        await page.getByRole('button', { name: 'Edit rulebook activation' }).click();
-        await page
-          .locator('#source-mappings-form-group')
-          .getByRole('button', { name: 'Options menu' })
-          .click();
-        await page.getByRole('button', { name: 'Rulebook source' }).click();
-        await page.getByRole('option', { name: '__SOURCE_1' }).click();
-        await page.getByRole('button', { name: 'Event stream' }).click();
-        await page.getByRole('option', { name: eventStream.name }).click();
-        await page.getByRole('button', { name: 'Save' }).click();
-        await page.getByRole('button', { name: 'Save rulebook activation' }).click();
-
-        // Verify event stream is linked
-        await expect(page.getByRole('link', { name: eventStream.name })).toBeVisible();
-      });
-
-      await test.step('Navigate to event stream details', async () => {
-        await navigateTo(page, 'Automation Decisions', 'Event Streams');
-        await expect(page.getByTestId('page-title')).toContainText('Event Streams');
-        await clickTableRow(
-          {
-            text: eventStream.name,
-            pageTitle: 'Event Streams',
-            filterLabel: 'Name',
-            filterValue: eventStream.name,
-            clearFilters: true,
-          },
-          page
-        );
-        await expect(
-          page.getByRole('heading', { name: eventStream.name, exact: true })
-        ).toBeVisible();
-      });
-
-      await test.step('Verify delete action is disabled', async () => {
-        await page.getByLabel('kebab dropdown toggle').click();
-        await expect(page.getByRole('menuitem', { name: 'Delete event stream' })).toHaveAttribute(
-          'aria-disabled',
-          'true'
-        );
       });
 
       await test.step('Clean up activation', async () => {
