@@ -1,4 +1,4 @@
-import { http, HttpResponse, type AnyHandler } from 'msw';
+import { HttpResponse, type AnyHandler } from 'msw';
 import type { MockDb } from '../db';
 import {
   buildEdaProject,
@@ -18,6 +18,7 @@ import {
   type EdaActivation,
 } from '../factories';
 import { controller, eda, notFound, restCollection } from '../http';
+import { credentialLinkingHandlers } from './eda-credential-linking';
 
 /**
  * Default resource handlers backed by `MockDb`. Collections start empty, so
@@ -122,6 +123,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
       path: '/api/eda/v1/organizations/',
       methods: ['list', 'retrieve'],
     }),
+    ...credentialLinkingHandlers(db),
     // EDA credentials: the API takes ids on write and returns nested refs with
     // secret inputs masked.
     ...restCollection(db, {
@@ -179,8 +181,6 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
       // EDA filters names by case-insensitive prefix.
       filterLookups: { name: 'name__istartswith' },
     }),
-    // External secret lookups. Not in the committed EDA spec, so unvalidated.
-    http.get('/api/eda/v1/credential-input-sources/', () => HttpResponse.json(emptyPage)),
 
     // Syncing queues an import; the project stays pending until a test moves it on.
     eda.post('/api/eda/v1/projects/{id}/sync/', ({ params, response }) => {
