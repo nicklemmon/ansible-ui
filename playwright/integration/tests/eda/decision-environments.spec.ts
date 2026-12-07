@@ -77,11 +77,13 @@ test.describe('EDA decision environments list', () => {
     ]);
     // Cards are the default view.
     await page.goto('/decisions/decision-environments');
+    await expect(page.getByRole('link', { name: 'Keep me' })).toBeVisible();
 
     // Cards have no accessible container, so filter down to the one card first.
     const filter = page.getByRole('textbox', { name: 'Type to filter' });
     await filter.fill('obs');
     await filter.press('Enter');
+    await expect(page.getByRole('link', { name: 'Obsolete' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Keep me' })).toBeHidden();
     await page.getByRole('button', { name: 'kebab dropdown toggle' }).click();
     await page.getByRole('menuitem', { name: 'Delete decision environment' }).click();
@@ -201,10 +203,14 @@ test.describe('EDA decision environment details', () => {
       page.getByRole('heading', { level: 1, name: 'Rulebook runtime edited', exact: true })
     ).toBeVisible();
     await expect(page.getByTestId('image')).toHaveText('quay.io/example/de:2.0');
-    expect(mockDb.get<EdaDecisionEnvironment>(edaDecisionEnvironments, 1)).toMatchObject({
+    const stored = mockDb.get<EdaDecisionEnvironment>(edaDecisionEnvironments, 1);
+    expect(stored).toMatchObject({
       name: 'Rulebook runtime edited',
       image_url: 'quay.io/example/de:2.0',
     });
+    // The nested read-only fields the form sends back are not stored.
+    expect(stored).not.toHaveProperty('organization');
+    expect(stored).not.toHaveProperty('eda_credential');
   });
 
   test('should delete a decision environment from its details page', async ({ page, mockDb }) => {
@@ -243,6 +249,8 @@ test.describe('EDA decision environment form', () => {
         credential_type: { id: typeId, name, namespace, kind },
         inputs: { host: 'quay.io', username: 'robot', password: '$encrypted$' },
       }),
+      // Not a registry credential, so the form does not offer it.
+      buildEdaCredential({ id: 6, name: 'Git token' }),
     ]);
     await page.goto('/decisions/decision-environments/create');
 
@@ -253,6 +261,8 @@ test.describe('EDA decision environment form', () => {
     await page.getByRole('button', { name: 'Pull' }).click();
     await page.getByRole('option', { name: 'Always' }).click();
     await page.getByRole('button', { name: 'Credential' }).click();
+    await expect(page.getByRole('option', { name: 'Quay pull secret' })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'Git token' })).toHaveCount(0);
     await page.getByRole('option', { name: 'Quay pull secret' }).click();
     const postRequest = page.waitForRequest(
       (request) => request.method() === 'POST' && request.url().includes('/decision-environments/')

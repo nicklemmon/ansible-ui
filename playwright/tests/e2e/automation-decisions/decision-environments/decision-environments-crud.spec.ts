@@ -42,12 +42,7 @@ test.describe('EDA Decision Environments - CRUD Operations', () => {
         await test.step('Verify decision environment details', async () => {
           await expect(page.getByRole('heading', { name: deName, exact: true })).toBeVisible();
 
-          const pullPolicyElement = page.getByTestId('pull-policy');
-          const isPullPolicyVisible = await pullPolicyElement.isVisible().catch(() => false);
-
-          if (isPullPolicyVisible) {
-            await expect(pullPolicyElement).toContainText(expectedPullPolicy);
-          }
+          await expect(page.getByTestId('pull-policy')).toHaveText(expectedPullPolicy);
         });
       } finally {
         if (deId) {
