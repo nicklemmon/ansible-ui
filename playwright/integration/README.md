@@ -170,6 +170,8 @@ Current specs (migration progress from the live suite is tracked in
   links on details pages.
 - EDA credential types: bulk delete, create with generated extra vars, API errors,
   edit, custom fields in the credential form, and the Credentials tab list and delete.
+- EDA decision environments: list, filter, delete, bulk delete, in-use forced
+  delete, details, edit, and create with pull policy and credential.
 
 ## OpenAPI contracts
 
@@ -213,7 +215,7 @@ Current patches:
   objects.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
-  `last_synced_at` on projects, and `restart_on_project_update` on activations.
+  `last_synced_at` on projects, `restart_on_project_update` on activations, and `pull_policy` on decision environments.
   They are added as optional properties. The patch throws if the spec already
   defines one of them, so it is removed when the spec is refreshed.
 
