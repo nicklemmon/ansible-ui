@@ -83,6 +83,22 @@ export interface paths {
     delete: operations['activations_destroy'];
     options?: never;
     head?: never;
+    patch: operations['activations_partial_update'];
+    trace?: never;
+  };
+  '/api/eda/v1/activations/{id}/copy/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['activations_copy_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
     patch?: never;
     trace?: never;
   };
@@ -1210,13 +1226,16 @@ export interface components {
       decision_environment_id: number;
       description?: string;
       eda_credentials?: number[] | null;
+      enable_persistence?: boolean;
       extra_var?: string | null;
       is_enabled?: boolean;
       k8s_service_name?: string | null;
       log_level?: components['schemas']['LogLevelEnum'];
       name: string;
       organization_id?: number | null;
+      restart_on_project_update?: boolean;
       restart_policy?: components['schemas']['RestartPolicyEnum'];
+      rule_engine_credential_id?: number | null;
       rulebook_id: number;
       /** @description Skip audit events for activation */
       skip_audit_events?: boolean;
@@ -1255,6 +1274,7 @@ export interface components {
       readonly decision_environment_id: number | null;
       description?: string;
       eda_credentials?: components['schemas']['EdaCredential'][] | null;
+      enable_persistence?: boolean;
       event_streams?: components['schemas']['EventStreamOut'][] | null;
       extra_var?: string | null;
       readonly id: number;
@@ -1270,6 +1290,7 @@ export interface components {
       restart_count?: number;
       restart_on_project_update?: boolean;
       restart_policy?: components['schemas']['RestartPolicyEnum'];
+      rule_engine_credential_id?: number | null;
       readonly rulebook_id: number | null;
       /** @description Name of the referenced rulebook */
       rulebook_name: string;
@@ -1291,6 +1312,7 @@ export interface components {
       decision_environment?: components['schemas']['DecisionEnvironmentRef'] | null;
       description?: string;
       eda_credentials?: components['schemas']['EdaCredential'][] | null;
+      enable_persistence?: boolean;
       event_streams?: components['schemas']['EventStreamOut'][] | null;
       extra_var?: string | null;
       git_hash?: string;
@@ -1310,6 +1332,8 @@ export interface components {
       restart_policy?: components['schemas']['RestartPolicyEnum'];
       /** Format: date-time */
       restarted_at?: string | null;
+      rule_engine_credential?: components['schemas']['EdaCredential'] | null;
+      rule_engine_credential_id?: number | null;
       rulebook?: components['schemas']['RulebookRef'] | null;
       /** @description Name of the referenced rulebook */
       rulebook_name: string;
@@ -3062,6 +3086,60 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  activations_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ActivationCreate'];
+      };
+    };
+    responses: {
+      /** @description Return the updated activation. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ActivationRead'];
+        };
+      };
+    };
+  };
+  activations_copy_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': {
+          name: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Return the duplicated activation. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ActivationRead'];
+        };
       };
     };
   };
