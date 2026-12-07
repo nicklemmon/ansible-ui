@@ -4,6 +4,7 @@ import { http, HttpResponse, RequestHandler, type AnyHandler } from 'msw';
 import {
   formatViolations,
   isUnvalidatedPath,
+  preloadContracts,
   validateMockedResponse,
   type ContractViolation,
 } from './contract';
@@ -25,6 +26,11 @@ import { resourceHandlers } from './handlers/resources';
  *   with no committed spec yet are listed in an `unvalidated-responses`
  *   attachment.
  */
+interface MswWorkerFixtures {
+  /** Builds the OpenAPI contracts once per worker, before its first test starts. */
+  contracts: void;
+}
+
 interface MswFixtures {
   /** Extra default handlers for every test in a file: `test.use({ handlers: [...] })`. */
   handlers: AnyHandler[];
@@ -32,7 +38,15 @@ interface MswFixtures {
   network: NetworkFixture;
 }
 
-export const test = base.extend<MswFixtures>({
+export const test = base.extend<MswFixtures, MswWorkerFixtures>({
+  contracts: [
+    async ({}, provide) => {
+      await preloadContracts();
+      await provide();
+    },
+    { scope: 'worker', auto: true },
+  ],
+
   handlers: [[], { option: true }],
 
   mockDb: async ({}, provide) => {
@@ -83,6 +97,15 @@ export const test = base.extend<MswFixtures>({
           unhandled.push(`${request.method()} ${request.url()}`);
           return route.abort('blockedbyclient');
         }
+      );
+
+      // Also registered before MSW: once the test ends and MSW stops routing, API
+      // requests the page still makes (polling, revalidation) are aborted instead
+      // of reaching the preview server's proxy. While MSW is enabled, its
+      // catch-all answers every `/api/` request, so this never runs mid-test.
+      await context.route(
+        (url) => url.origin === appOrigin && url.pathname.startsWith('/api/'),
+        (route) => route.abort('blockedbyclient')
       );
 
       const network = defineNetworkFixture({

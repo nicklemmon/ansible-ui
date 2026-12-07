@@ -70,7 +70,15 @@ Specs live in `integration/tests/<area>/`. Import `test` and `expect` from
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `mockDb`   | A fresh in-memory backend (`support/db.ts`). The bootstrap seeds an authenticated superuser; resource collections start empty. |
 | `network`  | The `@msw/playwright` network fixture. `network.use(...)` overrides a handler for one test.                                    |
-| `handlers` | Option for extra default handlers in a file: `test.use({ handlers: [...] })`.                                                  |
+| `handlers` | Option for extra default handlers in a file: `test.use({ handlers: [[a, b], { option: true }] })` (see below).                 |
+
+Pass more than one handler to `test.use` as `[[a, b], { option: true }]`:
+Playwright reads a bare two-element array whose second item is an object as a
+`[value, options]` fixture tuple.
+
+The OpenAPI contracts are built once per worker before its first test, so the
+first test in a worker does not pay for it. Once a test ends, any `/api/`
+request the page still makes is aborted rather than sent to the preview server.
 
 The `network` fixture is automatic. After every test it fails the test if:
 
