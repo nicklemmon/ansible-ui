@@ -86,11 +86,15 @@ type SchemaObject = {
   [key: string]: unknown;
 };
 
+/** Pull policy values; the API reports their labels as OPTIONS choices. */
+const edaPullPolicy: SchemaObject = { type: 'string', enum: ['always', 'missing', 'never'] };
+
 /**
  * The committed EDA spec predates fields that the API returns and the UI
  * reads (`frontend/eda/interfaces/EdaProject.ts` and
- * `EdaRulebookActivation.ts`): project sync options and the activation
- * restart-on-project-update flag. Add exactly those properties, optional, so
+ * `EdaRulebookActivation.ts`): project sync options, the activation
+ * restart-on-project-update flag, and the decision environment pull policy
+ * (`EdaDecisionEnvironment.ts`). Add exactly those properties, optional, so
  * fixtures can carry them and their types are still enforced.
  */
 const edaMissingFields: Record<string, Record<string, SchemaObject>> = {
@@ -105,6 +109,10 @@ const edaMissingFields: Record<string, Record<string, SchemaObject>> = {
   },
   ActivationList: { restart_on_project_update: { type: 'boolean' } },
   ActivationRead: { restart_on_project_update: { type: 'boolean' } },
+  DecisionEnvironment: { pull_policy: edaPullPolicy },
+  DecisionEnvironmentRead: { pull_policy: edaPullPolicy },
+  DecisionEnvironmentCreate: { pull_policy: edaPullPolicy },
+  PatchedDecisionEnvironmentCreate: { pull_policy: edaPullPolicy },
 };
 
 function addEdaMissingFields(document: OpenApiDocument) {
