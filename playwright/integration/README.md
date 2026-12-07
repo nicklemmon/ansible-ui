@@ -168,6 +168,8 @@ Current specs (migration progress from the live suite is tracked in
 - EDA credential linking: testing external credentials, test failures, linking
   and clearing fields, relinking on edit, the external-only credential picker, and
   links on details pages.
+- EDA credential types: bulk delete, create with generated extra vars, API errors,
+  edit, custom fields in the credential form, and the Credentials tab list and delete.
 
 ## OpenAPI contracts
 
