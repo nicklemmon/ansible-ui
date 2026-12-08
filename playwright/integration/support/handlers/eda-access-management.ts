@@ -1,0 +1,162 @@
+import { HttpResponse, type AnyHandler } from 'msw';
+import type { PlatformRbacRole } from '../../../../platform/interfaces/PlatformRbacRole';
+import type { PlatformTeam } from '../../../../platform/interfaces/PlatformTeam';
+import type { PlatformUser } from '../../../../platform/interfaces/PlatformUser';
+import type { MockDb, MockRecord } from '../db';
+import {
+  buildRoleTeamAssignment,
+  buildRoleUserAssignment,
+  type EdaRoleUserAccess,
+  type GatewayRoleUserAssignment,
+} from '../factories/eda-access-management';
+import { eda, gateway, restCollection } from '../http';
+
+export const accessManagementCollections = {
+  gatewayUsers: 'gateway.users',
+  gatewayTeams: 'gateway.teams',
+  gatewayRoleDefinitions: 'gateway.role_definitions',
+  gatewayRoleUserAssignments: 'gateway.role_user_assignments',
+  gatewayRoleTeamAssignments: 'gateway.role_team_assignments',
+} as const;
+
+const {
+  gatewayUsers,
+  gatewayTeams,
+  gatewayRoleDefinitions,
+  gatewayRoleUserAssignments,
+  gatewayRoleTeamAssignments,
+} = accessManagementCollections;
+
+/**
+ * The EDA collection that holds each content type's objects, read by name
+ * without importing resources.ts (it imports this file).
+ */
+const objectCollections: Record<string, string> = {
+  'eda.activation': 'eda.activations',
+  'eda.decisionenvironment': 'eda.decision_environments',
+  'eda.edacredential': 'eda.credentials',
+  'eda.project': 'eda.projects',
+};
+
+/** Role lists filter by `content_type__api_slug`; the records hold the slug as `content_type`. */
+const contentTypeLookup = { content_type__api_slug: 'content_type' };
+
+const emptyPage = { count: 0, next: null, previous: null, results: [] };
+
+const badRequest = (errors: Record<string, string[]>) => HttpResponse.json(errors, { status: 400 });
+
+/**
+ * Gateway users, teams, role definitions, and role assignments behind the EDA
+ * User Access and Team Access tabs and their assignment wizards, plus EDA's
+ * `role_user_access` list. Gateway has no committed spec, so its handlers are
+ * untyped and its responses unvalidated; `role_user_access` is checked against
+ * the patched EDA spec.
+ */
+export function accessManagementHandlers(db: MockDb): AnyHandler[] {
+  /** Resolves the role and object an assignment POST names, or the API's 400 response. */
+  const assignmentTarget = (body: Record<string, unknown>) => {
+    const role = db.get<PlatformRbacRole & MockRecord>(
+      gatewayRoleDefinitions,
+      Number(body.role_definition)
+    );
+    if (!role?.content_type) return badRequest({ role_definition: ['Invalid role definition.'] });
+    const object = db.get<MockRecord & { name: string }>(
+      objectCollections[role.content_type] ?? '',
+      Number(body.object_id)
+    );
+    if (!object) return badRequest({ object_id: ['Object does not exist.'] });
+    return { role, objectId: Number(object.id), objectName: object.name };
+  };
+
+  return [
+    // Permission and resource type names for the role columns; none are needed.
+    gateway.get('/api/gateway/v1/service-index/role-types/', () => HttpResponse.json(emptyPage)),
+    gateway.get('/api/gateway/v1/service-index/role-permissions/', () =>
+      HttpResponse.json(emptyPage)
+    ),
+    ...restCollection(db, {
+      collection: gatewayUsers,
+      path: '/api/gateway/v1/users/',
+      methods: ['list', 'retrieve'],
+    }),
+    ...restCollection(db, {
+      collection: gatewayTeams,
+      path: '/api/gateway/v1/teams/',
+      methods: ['list', 'retrieve'],
+    }),
+    ...restCollection(db, {
+      collection: gatewayRoleDefinitions,
+      path: '/api/gateway/v1/role_definitions/',
+      methods: ['list', 'retrieve'],
+      filterLookups: contentTypeLookup,
+    }),
+
+    gateway.post('/api/gateway/v1/role_user_assignments/', async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      const user = db.get<PlatformUser>(gatewayUsers, Number(body.user));
+      if (!user) return badRequest({ user: ['Invalid user.'] });
+      const target = assignmentTarget(body);
+      if (target instanceof Response) return target;
+      const assignment = db.insert(
+        gatewayRoleUserAssignments,
+        buildRoleUserAssignment(db.allocateId(), user, target)
+      );
+      return HttpResponse.json(assignment, { status: 201 });
+    }),
+    ...restCollection(db, {
+      collection: gatewayRoleUserAssignments,
+      path: '/api/gateway/v1/role_user_assignments/',
+      methods: ['list', 'retrieve', 'destroy'],
+      filterLookups: contentTypeLookup,
+    }),
+
+    gateway.post('/api/gateway/v1/role_team_assignments/', async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      const team = db.get<PlatformTeam>(gatewayTeams, Number(body.team));
+      if (!team) return badRequest({ team: ['Invalid team.'] });
+      const target = assignmentTarget(body);
+      if (target instanceof Response) return target;
+      const assignment = db.insert(
+        gatewayRoleTeamAssignments,
+        buildRoleTeamAssignment(db.allocateId(), team, target)
+      );
+      return HttpResponse.json(assignment, { status: 201 });
+    }),
+    ...restCollection(db, {
+      collection: gatewayRoleTeamAssignments,
+      path: '/api/gateway/v1/role_team_assignments/',
+      methods: ['list', 'retrieve', 'destroy'],
+      filterLookups: contentTypeLookup,
+    }),
+
+    // Users with a direct role on one object, each with the roles they hold on it.
+    eda.get('/api/eda/v1/role_user_access/{model_name}/{pk}/', ({ params, request, response }) => {
+      const assignments = db
+        .all<GatewayRoleUserAssignment>(gatewayRoleUserAssignments)
+        .filter(
+          (assignment) =>
+            assignment.content_type === params.model_name && assignment.object_id === params.pk
+        );
+      const users: EdaRoleUserAccess[] = db
+        .all<PlatformUser>(gatewayUsers)
+        .map((user) => ({
+          id: user.id,
+          username: user.username,
+          first_name: user.first_name ?? '',
+          last_name: user.last_name ?? '',
+          is_superuser: !!user.is_superuser,
+          object_role_assignments: assignments
+            .filter((assignment) => assignment.user === user.id)
+            .map((assignment) => ({
+              id: assignment.id,
+              role_definition: assignment.summary_fields.role_definition as {
+                id: number;
+                name: string;
+              },
+            })),
+        }))
+        .filter((user) => user.object_role_assignments.length > 0);
+      return response(200).json(db.paginate(users, new URL(request.url)));
+    }),
+  ];
+}
