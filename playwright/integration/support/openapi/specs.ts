@@ -225,14 +225,22 @@ const edaMissingOperations: Record<string, Record<string, unknown>> = {
 };
 
 /**
- * Schemas for the operations above. `RoleUserAccess` holds exactly the fields
- * the User Access tab reads (`frontend/common/access/interfaces/UserRoleAccess.ts`).
+ * Schemas for the operations above. `RoleUserAccess` describes the fields the
+ * UI declares (`frontend/common/access/interfaces/UserRoleAccess.ts`); the ones
+ * the User Access tab does not need to render a row are optional.
  */
 const edaMissingSchemas: Record<string, SchemaObject> = {
   RoleUserAccess: {
     type: 'object',
     properties: {
       id: { type: 'integer', readOnly: true },
+      url: { type: 'string' },
+      related: {
+        type: 'object',
+        // The "Manage roles" row action reads the model, object, and user
+        // ansible_id from the last segments of `details`.
+        properties: { details: { type: 'string' } },
+      },
       username: { type: 'string' },
       first_name: { type: 'string' },
       last_name: { type: 'string' },
@@ -243,9 +251,14 @@ const edaMissingSchemas: Record<string, SchemaObject> = {
           type: 'object',
           properties: {
             id: { type: 'integer' },
+            type: { type: 'string' },
             role_definition: {
               type: 'object',
-              properties: { id: { type: 'integer' }, name: { type: 'string' } },
+              properties: {
+                id: { type: 'integer' },
+                name: { type: 'string' },
+                url: { type: 'string' },
+              },
               required: ['name'],
             },
           },

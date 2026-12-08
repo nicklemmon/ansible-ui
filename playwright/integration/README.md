@@ -240,8 +240,10 @@ Current patches:
   missing from the spec and are added; the patch throws once the spec defines them.
 - **EDA:** `GET /role_user_access/{model_name}/{pk}/` (the User Access tab list)
   is missing from the spec. It is added with `RoleUserAccess` and
-  `PaginatedRoleUserAccessList` schemas that hold the fields the UI reads
-  (`UserRoleAccess.ts`); the patch throws once the spec defines them.
+  `PaginatedRoleUserAccessList` schemas that describe the fields the UI
+  declares (`UserRoleAccess.ts`), with `url`, `related.details` and the
+  assignment `type` and role `url` optional; the patch throws once the spec
+  defines them.
 
 ## Troubleshooting
 

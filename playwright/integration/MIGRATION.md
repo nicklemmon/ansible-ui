@@ -18,7 +18,7 @@ imports, job execution, RBAC enforcement, or a `@tier1` nightly scenario.
 | EDA event streams         |                 8 |                2 | `tests/eda/event-streams.spec.ts`                                       | Create smoke (API derives stream type and URL); activation source mapping to an event stream                                                                                |
 | EDA rulebook activations  |                25 |                5 | `tests/eda/rulebook-activations.spec.ts`                                | Create smoke; edit after a project branch change and rulebook re-import; rule audit after a real run; event persistence smoke with the server's Rule Engine credential type |
 | EDA access management     |                10 |                4 | `tests/eda/access-management.spec.ts`                                   | RBAC enforcement: a user role grants and denies an activation action; a team role grants and denies project access (4)                                                      |
-| EDA authentication        |                 1 |                1 | None                                                                    | Gateway user creation, server logout and login, and cross-service user linking                                                                                              |
+| EDA authentication        |                 1 |                1 | None                                                                    | Gateway user creation, then logout and login as that user                                                                                                                   |
 
 Counts are live tests, including tests in a `describe` that is tagged `@not_mock` as a whole.
 
