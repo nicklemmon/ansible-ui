@@ -4,6 +4,7 @@ import {
   buildEdaCredential,
   buildEdaCredentialType,
   buildEdaOrganization,
+  buildGatewayUser,
   edaCredentialTypes,
 } from '../../support/factories';
 import {
@@ -94,6 +95,7 @@ function seedAccess(mockDb: MockDb, resource: AccessResource) {
   resource.seed(mockDb);
   mockDb.seed(gatewayRoleDefinitions, [resource.role, projectAdmin]);
   mockDb.seed(gatewayUsers, [
+    buildGatewayUser({ id: 1 }),
     buildAccessUser({ id: 2, username: 'alice' }),
     buildAccessUser({ id: 3, username: 'bob' }),
   ]);
@@ -129,7 +131,11 @@ for (const resource of resources) {
     test('should assign a role to a user from the User Access tab', async ({ page, mockDb }) => {
       seedAccess(mockDb, resource);
       await openTab(page, resource, 'User Access');
-      await expect(page.getByText(/No users assigned to this/)).toBeVisible();
+      // Superusers are always listed, with no direct roles.
+      await expect(
+        page.getByRole('row').filter({ hasText: 'admin' }).getByText('AAP Administrator')
+      ).toBeVisible();
+      await expect(page.getByRole('row').filter({ hasText: 'alice' })).toBeHidden();
       await page.getByRole('link', { name: 'Assign users' }).first().click();
 
       await expect(page.getByRole('heading', { name: 'Assign users' })).toBeVisible();
@@ -145,14 +151,23 @@ for (const resource of resources) {
       await page.getByRole('button', { name: 'Next', exact: true }).click();
 
       await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible();
-      await expect(page.getByRole('main')).toContainText('alice');
-      await expect(page.getByRole('main')).toContainText(resource.role.name);
+      await expect(
+        page.getByTestId('expandable-section-users').getByRole('row').filter({ hasText: 'alice' })
+      ).toBeVisible();
+      await expect(
+        page
+          .getByTestId('expandable-section-platformRoles')
+          .getByRole('row')
+          .filter({ hasText: resource.role.name })
+      ).toBeVisible();
       const assignRequest = page.waitForRequest(
         (request) =>
           request.method() === 'POST' &&
           new URL(request.url()).pathname === '/api/gateway/v1/role_user_assignments/'
       );
       await page.getByRole('button', { name: 'Finish', exact: true }).click();
+      // `sentContentType` pins the decision environment wizards' wrong value; see
+      // "Known gaps" in MIGRATION.md and update it when the wizards are fixed.
       expect((await assignRequest).postDataJSON()).toEqual({
         user: 2,
         role_definition: resource.role.id,
@@ -184,13 +199,19 @@ for (const resource of resources) {
       await page.getByRole('button', { name: 'Next', exact: true }).click();
 
       await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible();
-      await expect(page.getByRole('main')).toContainText('Operators');
+      await expect(
+        page
+          .getByTestId('expandable-section-teams')
+          .getByRole('row')
+          .filter({ hasText: 'Operators' })
+      ).toBeVisible();
       const assignRequest = page.waitForRequest(
         (request) =>
           request.method() === 'POST' &&
           new URL(request.url()).pathname === '/api/gateway/v1/role_team_assignments/'
       );
       await page.getByRole('button', { name: 'Finish', exact: true }).click();
+      // `sentContentType` pins a known gap; see the user assignment test above.
       expect((await assignRequest).postDataJSON()).toEqual({
         team: 1,
         role_definition: resource.role.id,
@@ -210,14 +231,19 @@ for (const resource of resources) {
     test('should remove roles from selected teams', async ({ page, mockDb }) => {
       seedAccess(mockDb, resource);
       const target = { role: resource.role, objectId: 1, objectName: resource.objectName };
+      const viewers = buildGatewayTeam({ id: 4, name: 'Viewers' });
+      mockDb.seed(gatewayTeams, [...mockDb.all(gatewayTeams), viewers]);
       mockDb.seed(gatewayRoleTeamAssignments, [
         buildRoleTeamAssignment(21, buildGatewayTeam({ id: 1, name: 'Operators' }), target),
         buildRoleTeamAssignment(22, buildGatewayTeam({ id: 2, name: 'Auditors' }), target),
         buildRoleTeamAssignment(23, buildGatewayTeam({ id: 3, name: 'Developers' }), target),
+        // The same role on another object, which this object's list must leave out.
+        buildRoleTeamAssignment(24, viewers, { ...target, objectId: 2 }),
       ]);
       await openTab(page, resource, 'Team Access');
 
       await expect(page.getByRole('link', { name: 'Operators' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Viewers' })).toBeHidden();
       await selectRow(page, 'Auditors');
       await selectRow(page, 'Developers');
       await page.getByRole('button', { name: 'toolbar actions' }).click();
@@ -242,7 +268,7 @@ for (const resource of resources) {
       await expect(page.getByRole('link', { name: 'Operators' })).toBeVisible();
       expect(
         mockDb.all<GatewayRoleTeamAssignment>(gatewayRoleTeamAssignments).map(({ id }) => id)
-      ).toEqual([21]);
+      ).toEqual([21, 24]);
     });
   });
 }
@@ -251,6 +277,12 @@ test.describe('EDA access assignment wizard', () => {
   test('should require a user and a role before moving on', async ({ page, mockDb }) => {
     const [credential] = resources;
     seedAccess(mockDb, credential);
+    const assignmentPosts: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().includes('/role_user_assignments/')) {
+        assignmentPosts.push(request.url());
+      }
+    });
     await page.goto(`${credential.url}/user-access/assign`);
 
     await expect(page.getByRole('heading', { name: 'Select user(s)' })).toBeVisible();
@@ -263,6 +295,6 @@ test.describe('EDA access assignment wizard', () => {
     await expect(page.getByRole('heading', { name: 'Select roles to apply' })).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByText('Select at least one role.')).toBeVisible();
-    expect(mockDb.all(gatewayRoleUserAssignments)).toEqual([]);
+    expect(assignmentPosts).toEqual([]);
   });
 });

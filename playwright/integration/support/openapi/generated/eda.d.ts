@@ -2703,8 +2703,14 @@ export interface components {
         role_definition: {
           id?: number;
           name: string;
+          url?: string;
         };
+        type?: string;
       }[];
+      related?: {
+        details?: string;
+      };
+      url?: string;
       username: string;
     };
     RoleUserAssignment: {

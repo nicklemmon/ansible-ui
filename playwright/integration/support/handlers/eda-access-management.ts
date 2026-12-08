@@ -129,8 +129,11 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
       filterLookups: contentTypeLookup,
     }),
 
-    // Users with a direct role on one object, each with the roles they hold on it.
+    // Superusers, and users with a direct role on one object, each with the
+    // roles they hold on it.
     eda.get('/api/eda/v1/role_user_access/{model_name}/{pk}/', ({ params, request, response }) => {
+      const roleUrl = (id: number) =>
+        db.get<PlatformRbacRole & MockRecord>(gatewayRoleDefinitions, id)?.url;
       const assignments = db
         .all<GatewayRoleUserAssignment>(gatewayRoleUserAssignments)
         .filter(
@@ -141,6 +144,10 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
         .all<PlatformUser>(gatewayUsers)
         .map((user) => ({
           id: user.id,
+          url: user.url,
+          related: {
+            details: `/api/eda/v1/role_user_access/${params.model_name}/${params.pk}/${user.summary_fields.resource.ansible_id}/`,
+          },
           username: user.username,
           first_name: user.first_name ?? '',
           last_name: user.last_name ?? '',
@@ -149,13 +156,14 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
             .filter((assignment) => assignment.user === user.id)
             .map((assignment) => ({
               id: assignment.id,
-              role_definition: assignment.summary_fields.role_definition as {
-                id: number;
-                name: string;
+              type: 'direct',
+              role_definition: {
+                ...(assignment.summary_fields.role_definition as { id: number; name: string }),
+                url: roleUrl(assignment.role_definition),
               },
             })),
         }))
-        .filter((user) => user.object_role_assignments.length > 0);
+        .filter((user) => user.is_superuser || user.object_role_assignments.length > 0);
       return response(200).json(db.paginate(users, new URL(request.url)));
     }),
   ];
