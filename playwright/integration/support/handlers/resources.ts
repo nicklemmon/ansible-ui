@@ -20,6 +20,7 @@ import { controller, eda, notFound, restCollection } from '../http';
 import { controllerCredentialHandlers } from './controller-credentials';
 import { schedulesNotifiersHandlers } from './controller-schedules-notifiers';
 import { hostsGroupsHandlers } from './controller-hosts-groups';
+import { inventoryHandlers } from './controller-inventories';
 import { accessManagementHandlers } from './eda-access-management';
 import { credentialLinkingHandlers } from './eda-credential-linking';
 import { credentialTypeHandlers } from './eda-credential-types';
@@ -82,6 +83,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
       collection: collections.controllerWorkflowJobTemplates,
       path: '/api/controller/v2/workflow_job_templates/',
     }),
+    ...inventoryHandlers(db),
     ...restCollection(db, {
       collection: collections.controllerInventories,
       path: '/api/controller/v2/inventories/',
@@ -102,9 +104,6 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     ),
     ...controllerCredentialHandlers(db),
     controller.get('/api/controller/v2/labels/', ({ response }) => response(200).json(emptyPage)),
-    controller.get('/api/controller/v2/inventories/{id}/instance_groups/', ({ response }) =>
-      response(200).json(emptyPage)
-    ),
 
     ...schedulesNotifiersHandlers(db),
     ...hostsGroupsHandlers(db),

@@ -168,7 +168,10 @@ Current specs (migration progress from the live suite is tracked in
 [MIGRATION.md](MIGRATION.md)):
 
 - Platform organizations: list, filter, pagination, delete, details, create wizard.
-- Controller templates (list, delete) and inventories (list, details, create).
+- Controller templates (list, delete); inventories (list, details, create with
+  all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
+  edit, delete) and constructed inventories (create, delete, input inventory
+  order); inventory sources (edit, EC2 create, schedule delete, notifier toggles).
 - Controller credentials: list, search, edit, delete, bulk delete, duplicate,
   details, Job Templates tab, type-specific forms (Vault, cloud, machine prompts
   and privilege escalation, custom types), sub-key pattern validation, external
@@ -264,6 +267,12 @@ Current patches:
   added for the group, host and inventory group sub-lists the UI uses.
 - **Controller:** `GET /hosts/{id}/ansible_facts/` returns a free-form object,
   but the spec types it as `AnsibleFacts`, which requires `name`; it is widened.
+- **Controller:** the swagger predates or mistypes parts of the inventory API:
+  the `constructed` inventory kind and `Inventory.opa_query_path` are added,
+  `InventorySource.source_project` is an integer, `GET /projects/{id}/inventories/`
+  returns path strings, `/constructed_inventories/` and
+  `/inventories/{id}/input_inventories/` are added, and 204 is documented for
+  associating instance groups, labels and notifiers.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
