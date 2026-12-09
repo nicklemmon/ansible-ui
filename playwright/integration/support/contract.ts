@@ -35,8 +35,6 @@ const unvalidatedExact = ['/api/'];
  * validation the spec provides.
  */
 const undocumentedServicePaths = [
-  // Constructed inventories (`useGetInventory` on constructed inventory pages).
-  '/api/controller/v2/constructed_inventories/',
   '/api/eda/v1/credential-input-sources/',
   // External credential test actions (`useCredentialsTestModal`, `useCredentialSecretModal`).
   '/api/eda/v1/credential-types/{id}/test/',

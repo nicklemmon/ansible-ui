@@ -2056,6 +2056,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/controller/v2/constructed_inventories/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['api_constructed_inventories_list'];
+    put?: never;
+    post: operations['api_constructed_inventories_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/controller/v2/constructed_inventories/{id}/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get: operations['api_constructed_inventories_read'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['api_constructed_inventories_partial_update'];
+    trace?: never;
+  };
   '/api/controller/v2/credential_input_sources/': {
     parameters: {
       query?: never;
@@ -12479,6 +12513,24 @@ export interface paths {
      *         ?related__search=findme
      */
     post: operations['api_inventories_hosts_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/controller/v2/inventories/{id}/input_inventories/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get: operations['api_inventories_input_inventories_list'];
+    put?: never;
+    post: operations['api_inventories_input_inventories_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -50872,6 +50924,105 @@ export interface components {
       /** Url */
       readonly url?: string;
     };
+    ConstructedInventory: {
+      /** Created */
+      readonly created?: string;
+      /**
+       * Description
+       * @default
+       */
+      description?: string | null;
+      /**
+       * Has active failures
+       * @description This field is deprecated and will be removed in a future release. Flag indicating whether any hosts in this inventory have failed.
+       */
+      readonly has_active_failures?: boolean;
+      /**
+       * Has inventory sources
+       * @description This field is deprecated and will be removed in a future release. Flag indicating whether this inventory has any external inventory sources.
+       */
+      readonly has_inventory_sources?: boolean;
+      /**
+       * Host filter
+       * @description Filter that will be applied to the hosts of this inventory.
+       */
+      host_filter?: string | null;
+      /**
+       * Hosts with active failures
+       * @description This field is deprecated and will be removed in a future release. Number of hosts in this inventory with active failures.
+       */
+      readonly hosts_with_active_failures?: number;
+      /** ID */
+      readonly id?: number;
+      /**
+       * Inventory sources with failures
+       * @description Number of external inventory sources in this inventory with failures.
+       */
+      readonly inventory_sources_with_failures?: number;
+      /**
+       * Kind
+       * @description Kind of inventory being represented.
+       * @default
+       * @enum {string|null}
+       */
+      kind?: '' | 'smart' | 'constructed' | null;
+      limit?: string | null;
+      /** Modified */
+      readonly modified?: string;
+      /** Name */
+      name: string | null;
+      opa_query_path?: string | null;
+      /**
+       * Organization
+       * @description Organization containing this inventory.
+       */
+      organization: number | null;
+      /**
+       * Pending deletion
+       * @description Flag indicating the inventory is being deleted.
+       */
+      readonly pending_deletion?: boolean;
+      /**
+       * Prevent instance group fallback
+       * @description If enabled, the inventory will prevent adding any organization instance groups to the list of preferred instances groups to run associated job templates on.If this setting is enabled and you provided an empty list, the global instance groups will be applied.
+       * @default false
+       */
+      prevent_instance_group_fallback?: boolean | null;
+      readonly related?: {
+        [key: string]: unknown;
+      };
+      source_vars?: string | null;
+      readonly summary_fields?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Total groups
+       * @description This field is deprecated and will be removed in a future release. Total number of groups in this inventory.
+       */
+      readonly total_groups?: number;
+      /**
+       * Total hosts
+       * @description This field is deprecated and will be removed in a future release. Total number of hosts in this inventory.
+       */
+      readonly total_hosts?: number;
+      /**
+       * Total inventory sources
+       * @description Total number of external inventory sources configured within this inventory.
+       */
+      readonly total_inventory_sources?: number;
+      /** Type */
+      readonly type?: string;
+      update_cache_timeout?: number | null;
+      /** Url */
+      readonly url?: string;
+      /**
+       * Variables
+       * @description Inventory variables in JSON or YAML format.
+       * @default
+       */
+      variables?: string | null;
+      verbosity?: number | null;
+    };
     Copy: {
       /** Name */
       name: string;
@@ -51529,11 +51680,12 @@ export interface components {
        * @default
        * @enum {string|null}
        */
-      kind?: '' | 'smart' | null;
+      kind?: '' | 'smart' | 'constructed' | null;
       /** Modified */
       readonly modified?: string;
       /** Name */
       name: string | null;
+      opa_query_path?: string | null;
       /**
        * Organization
        * @description Organization containing this inventory.
@@ -51692,7 +51844,7 @@ export interface components {
        * Source project
        * @description Project containing inventory file used as source.
        */
-      source_project?: string | null;
+      source_project?: number | null;
       /**
        * Source vars
        * @description Inventory source variables in YAML or JSON format.
@@ -59527,6 +59679,101 @@ export interface operations {
       };
     };
   };
+  api_constructed_inventories_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            count: number;
+            /** Format: uri */
+            next?: string | null;
+            /** Format: uri */
+            previous?: string | null;
+            results: components['schemas']['ConstructedInventory'][];
+          };
+        };
+      };
+    };
+  };
+  api_constructed_inventories_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ConstructedInventory'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConstructedInventory'];
+        };
+      };
+    };
+  };
+  api_constructed_inventories_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConstructedInventory'];
+        };
+      };
+    };
+  };
+  api_constructed_inventories_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ConstructedInventory'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConstructedInventory'];
+        };
+      };
+    };
+  };
   api_credential_input_sources_list: {
     parameters: {
       query?: {
@@ -63049,6 +63296,61 @@ export interface operations {
       };
     };
   };
+  api_inventories_input_inventories_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            count: number;
+            /** Format: uri */
+            next?: string | null;
+            /** Format: uri */
+            previous?: string | null;
+            results: components['schemas']['Inventory'][];
+          };
+        };
+      };
+    };
+  };
+  api_inventories_input_inventories_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': {
+          disassociate?: boolean;
+          id: number;
+        };
+      };
+    };
+    responses: {
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   api_inventories_instance_groups_list: {
     parameters: {
       query?: {
@@ -63104,6 +63406,13 @@ export interface operations {
         content: {
           'application/json': components['schemas']['InstanceGroup'];
         };
+      };
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -63256,6 +63565,13 @@ export interface operations {
         content: {
           'application/json': components['schemas']['Label'];
         };
+      };
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -63950,6 +64266,13 @@ export interface operations {
           'application/json': components['schemas']['NotificationTemplate'];
         };
       };
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   api_inventory_sources_notification_templates_started_list: {
@@ -64008,6 +64331,13 @@ export interface operations {
           'application/json': components['schemas']['NotificationTemplate'];
         };
       };
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   api_inventory_sources_notification_templates_success_list: {
@@ -64065,6 +64395,13 @@ export interface operations {
         content: {
           'application/json': components['schemas']['NotificationTemplate'];
         };
+      };
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -68360,7 +68697,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ProjectInventories'];
+          'application/json': string[];
         };
       };
     };

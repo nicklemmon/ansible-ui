@@ -35,6 +35,7 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
       patchAwxScheduleContracts(document);
       addAwxAttachDetachResponses(document);
       widenAwxHostFactsResponse(document);
+      patchAwxInventoryApi(document);
     },
   },
   eda: {
@@ -344,6 +345,190 @@ function addEdaMissingFields(document: OpenApiDocument) {
       }
       schema.properties[field] = property;
     }
+  }
+}
+
+const awxPaginated = (ref: string): SchemaObject => ({
+  type: 'object',
+  required: ['count', 'results'],
+  properties: {
+    count: { type: 'integer' },
+    next: { type: 'string', format: 'uri', nullable: true },
+    previous: { type: 'string', format: 'uri', nullable: true },
+    results: { type: 'array', items: { $ref: `#/components/schemas/${ref}` } },
+  },
+});
+
+const awxIdParameter = { in: 'path', name: 'id', schema: { type: 'string' }, required: true };
+
+const awxJson = (ref: string, description: string) => ({
+  description,
+  content: { 'application/json': { schema: { $ref: `#/components/schemas/${ref}` } } },
+});
+
+const awxJsonBody = (ref: string) => ({
+  content: { 'application/json': { schema: { $ref: `#/components/schemas/${ref}` } } },
+});
+
+/** Associating or disassociating an existing object by id answers 204 with no body. */
+const awxAssociated = { description: 'The object was associated or disassociated.' };
+
+/**
+ * Constructed inventories (`awx/api/views/inventory.py`, `ConstructedInventorySerializer`):
+ * inventories of kind `constructed` with the settings of their generated
+ * inventory source. The UI creates and edits them through
+ * `/constructed_inventories/` and orders their input inventories through
+ * `/inventories/{id}/input_inventories/` (`InventoryForm.tsx`). The committed
+ * swagger predates both.
+ */
+const awxMissingInventoryOperations: Record<string, Record<string, unknown>> = {
+  '/api/controller/v2/constructed_inventories/': {
+    get: {
+      operationId: 'api_constructed_inventories_list',
+      responses: {
+        '200': {
+          description: '',
+          content: { 'application/json': { schema: awxPaginated('ConstructedInventory') } },
+        },
+      },
+    },
+    post: {
+      operationId: 'api_constructed_inventories_create',
+      requestBody: awxJsonBody('ConstructedInventory'),
+      responses: { '201': awxJson('ConstructedInventory', '') },
+    },
+  },
+  '/api/controller/v2/constructed_inventories/{id}/': {
+    parameters: [awxIdParameter],
+    get: {
+      operationId: 'api_constructed_inventories_read',
+      responses: { '200': awxJson('ConstructedInventory', '') },
+    },
+    patch: {
+      operationId: 'api_constructed_inventories_partial_update',
+      requestBody: awxJsonBody('ConstructedInventory'),
+      responses: { '200': awxJson('ConstructedInventory', '') },
+    },
+  },
+  '/api/controller/v2/inventories/{id}/input_inventories/': {
+    parameters: [awxIdParameter],
+    get: {
+      operationId: 'api_inventories_input_inventories_list',
+      responses: {
+        '200': {
+          description: '',
+          content: { 'application/json': { schema: awxPaginated('Inventory') } },
+        },
+      },
+    },
+    post: {
+      operationId: 'api_inventories_input_inventories_create',
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: { id: { type: 'integer' }, disassociate: { type: 'boolean' } },
+              required: ['id'],
+            },
+          },
+        },
+      },
+      responses: { '204': awxAssociated },
+    },
+  },
+};
+
+/**
+ * Sublist endpoints the inventory pages associate existing objects through.
+ * The swagger documents only the 201 of creating a new related object.
+ */
+const awxAssociationPaths = [
+  '/api/controller/v2/inventories/{id}/instance_groups/',
+  '/api/controller/v2/inventories/{id}/labels/',
+  '/api/controller/v2/inventory_sources/{id}/notification_templates_started/',
+  '/api/controller/v2/inventory_sources/{id}/notification_templates_success/',
+  '/api/controller/v2/inventory_sources/{id}/notification_templates_error/',
+];
+
+/**
+ * Inventory API corrections, each checked so the patch fails once the
+ * committed swagger catches up:
+ *
+ * - `Inventory.kind` also takes `constructed`, and inventories carry the
+ *   `opa_query_path` policy enforcement field (`InventoryDetails.tsx`).
+ * - `InventorySource.source_project` is a project id, not a string.
+ * - `GET /projects/{id}/inventories/` returns the inventory file paths as an
+ *   array of strings (`PageFormInventoryFileSelect.tsx`), not a
+ *   `ProjectInventories` object.
+ * - Constructed inventory endpoints and associations (see above).
+ */
+function patchAwxInventoryApi(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  const inventory = schemas.Inventory?.properties;
+  const source = schemas.InventorySource?.properties;
+  if (!inventory || !source) throw new Error('Controller spec has no Inventory schemas to patch');
+
+  const kind = inventory.kind as SchemaObject & { enum?: unknown[] };
+  if (kind.enum?.includes('constructed')) {
+    throw new Error(
+      'Controller spec already defines the constructed inventory kind; remove the patch'
+    );
+  }
+  kind.enum = [...(kind.enum ?? []), 'constructed'];
+  if ('opa_query_path' in inventory) {
+    throw new Error('Controller spec already defines Inventory.opa_query_path; remove the patch');
+  }
+  inventory.opa_query_path = { type: 'string', nullable: true };
+  if (source.source_project?.type !== 'string') {
+    throw new Error(
+      'Controller spec no longer types InventorySource.source_project as a string; remove the patch'
+    );
+  }
+  source.source_project = { ...source.source_project, type: 'integer' };
+
+  if (schemas.ConstructedInventory) {
+    throw new Error('Controller spec already defines ConstructedInventory; remove the patch');
+  }
+  schemas.ConstructedInventory = {
+    ...structuredClone(schemas.Inventory),
+    properties: {
+      ...structuredClone(inventory),
+      source_vars: { type: 'string', nullable: true },
+      update_cache_timeout: { type: 'integer', minimum: 0, nullable: true },
+      limit: { type: 'string', nullable: true },
+      verbosity: { type: 'integer', minimum: 0, maximum: 5, nullable: true },
+    },
+  };
+
+  const projectInventories = document.paths['/api/controller/v2/projects/{id}/inventories/']
+    ?.get as {
+    responses?: Record<string, { content?: Record<string, { schema?: SchemaObject }> }>;
+  };
+  const filesContent = projectInventories?.responses?.['200']?.content?.['application/json'];
+  if (filesContent?.schema?.$ref !== '#/components/schemas/ProjectInventories') {
+    throw new Error('Controller spec changed GET /projects/{id}/inventories/; remove the patch');
+  }
+  filesContent.schema = { type: 'array', items: { type: 'string' } };
+
+  for (const specPath of awxAssociationPaths) {
+    const post = document.paths[specPath]?.post as
+      | { responses: Record<string, unknown> }
+      | undefined;
+    if (!post) throw new Error(`Controller spec has no POST ${specPath} to patch`);
+    if ('204' in post.responses) {
+      throw new Error(
+        `Controller spec already documents 204 for POST ${specPath}; remove the patch`
+      );
+    }
+    post.responses['204'] = awxAssociated;
+  }
+
+  for (const [specPath, operations] of Object.entries(awxMissingInventoryOperations)) {
+    if (document.paths[specPath]) {
+      throw new Error(`Controller spec already defines ${specPath}; remove the patch`);
+    }
+    document.paths[specPath] = operations;
   }
 }
 
