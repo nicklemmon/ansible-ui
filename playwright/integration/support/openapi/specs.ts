@@ -33,6 +33,8 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
       addAwxCredentialTestStatus(document);
       addAwxFeatureFlagsState(document);
       patchAwxScheduleContracts(document);
+      addAwxAttachDetachResponses(document);
+      widenAwxHostFactsResponse(document);
     },
   },
   eda: {
@@ -484,6 +486,55 @@ function patchAwxScheduleContracts(document: OpenApiDocument) {
       },
     };
   }
+}
+
+/**
+ * AWX sub-lists (`SubListCreateAttachDetachAPIView`) attach an existing object
+ * when the POST body is `{ id }` and detach it with `{ id, disassociate: true }`,
+ * answering 204 with no body. The generated swagger documents only the 201 for
+ * creating a new related object, so add the 204 to the sub-lists the UI
+ * attaches to and detaches from. The patch throws once the spec documents it.
+ */
+const awxAttachDetachPaths = [
+  '/api/controller/v2/groups/{id}/children/',
+  '/api/controller/v2/groups/{id}/hosts/',
+  '/api/controller/v2/hosts/{id}/groups/',
+  '/api/controller/v2/inventories/{id}/groups/',
+];
+
+function addAwxAttachDetachResponses(document: OpenApiDocument) {
+  for (const specPath of awxAttachDetachPaths) {
+    const post = document.paths[specPath]?.post as
+      | { responses?: Record<string, unknown> }
+      | undefined;
+    if (!post?.responses) throw new Error(`Controller spec has no POST ${specPath} to patch`);
+    if ('204' in post.responses) {
+      throw new Error(
+        `Controller spec already documents 204 for POST ${specPath}; remove the patch`
+      );
+    }
+    post.responses['204'] = { description: 'The object was attached or detached.' };
+  }
+}
+
+/**
+ * `GET /hosts/{id}/ansible_facts/` returns the host's facts as a free-form
+ * object (`HostAnsibleFactsDetail`), but the generated swagger types it as the
+ * `AnsibleFacts` serializer, which requires `name`. Type it as any object.
+ */
+function widenAwxHostFactsResponse(document: OpenApiDocument) {
+  const specPath = '/api/controller/v2/hosts/{id}/ansible_facts/';
+  const get = document.paths[specPath]?.get as
+    | { responses?: Record<string, { content?: Record<string, { schema?: unknown }> }> }
+    | undefined;
+  const media = get?.responses?.['200']?.content?.['application/json'];
+  const schema = media?.schema as { $ref?: string } | undefined;
+  if (!media || schema?.$ref !== '#/components/schemas/AnsibleFacts') {
+    throw new Error(
+      `Controller spec no longer types GET ${specPath} as AnsibleFacts; remove the patch`
+    );
+  }
+  media.schema = { type: 'object', additionalProperties: true };
 }
 
 /**
