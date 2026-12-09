@@ -185,6 +185,9 @@ Current specs (migration progress from the live suite is tracked in
 - EDA rulebook activations: list, disable, details, delete, bulk delete, restart
   and restart alerts, create and edit forms (auto-restart, event persistence, event
   stream mappings), and duplicate.
+- EDA access management: assigning user and team roles through the User Access
+  and Team Access wizards, wizard validation, and bulk team role removal, for
+  credentials and decision environments.
 
 ## OpenAPI contracts
 
@@ -235,6 +238,12 @@ Current patches:
   returns an organization reference; it is replaced with `OrganizationRef`.
 - **EDA:** `PATCH /activations/{id}/` and `POST /activations/{id}/copy/` are
   missing from the spec and are added; the patch throws once the spec defines them.
+- **EDA:** `GET /role_user_access/{model_name}/{pk}/` (the User Access tab list)
+  is missing from the spec. It is added with `RoleUserAccess` and
+  `PaginatedRoleUserAccessList` schemas that describe the fields the UI
+  declares (`UserRoleAccess.ts`), with `url`, `related.details` and the
+  assignment `type` and role `url` optional; the patch throws once the spec
+  defines them.
 
 ## Troubleshooting
 

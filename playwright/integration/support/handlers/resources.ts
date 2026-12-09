@@ -17,6 +17,7 @@ import {
   type EdaActivation,
 } from '../factories';
 import { controller, eda, notFound, restCollection } from '../http';
+import { accessManagementHandlers } from './eda-access-management';
 import { credentialLinkingHandlers } from './eda-credential-linking';
 import { credentialTypeHandlers } from './eda-credential-types';
 import { decisionEnvironmentHandlers } from './eda-decision-environments';
@@ -101,6 +102,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
       response(200).json(emptyPage)
     ),
 
+    ...accessManagementHandlers(db),
     ...credentialTypeHandlers(db),
     ...decisionEnvironmentHandlers(db),
     ...eventStreamHandlers(db),

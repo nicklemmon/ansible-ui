@@ -17,6 +17,8 @@ imports, job execution, RBAC enforcement, or a `@tier1` nightly scenario.
 | EDA decision environments |                 6 |                1 | `tests/eda/decision-environments.spec.ts`                               | Create with pull policy (smoke for `pull_policy`, which the committed EDA spec does not document)                                                                           |
 | EDA event streams         |                 8 |                2 | `tests/eda/event-streams.spec.ts`                                       | Create smoke (API derives stream type and URL); activation source mapping to an event stream                                                                                |
 | EDA rulebook activations  |                25 |                5 | `tests/eda/rulebook-activations.spec.ts`                                | Create smoke; edit after a project branch change and rulebook re-import; rule audit after a real run; event persistence smoke with the server's Rule Engine credential type |
+| EDA access management     |                10 |                4 | `tests/eda/access-management.spec.ts`                                   | RBAC enforcement: a user role grants and denies an activation action; a team role grants and denies project access (4)                                                      |
+| EDA authentication        |                 1 |                1 | None                                                                    | Gateway user creation, then logout and login as that user                                                                                                                   |
 
 Counts are live tests, including tests in a `describe` that is tagged `@not_mock` as a whole.
 
@@ -26,3 +28,11 @@ Known gaps found while migrating:
   policy choices from `actions.POST` of the detail OPTIONS, which a detail
   endpoint does not return, so the select has no options against the real API.
   The integration test for it is skipped until the form is fixed.
+- **EDA decision environment role wizards:** the user and team wizards send
+  `content_type: 'eda.decision-environment'`; the API's value is
+  `eda.decisionenvironment`. The API derives the content type from the role,
+  so nothing breaks today.
+- **Access tabs after a role wizard:** the wizards return to the access tab
+  without revalidating its list, so finishing within SWR's 2 s deduping window
+  shows the old list. The integration spec turns deduping off, as the live
+  suite's `setup.ts` does.
