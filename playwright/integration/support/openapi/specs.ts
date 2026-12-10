@@ -30,6 +30,7 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
     patch: (document) => {
       widenAwxObjectFields(document);
       allowAwxBlankChoices(document);
+      relaxAwxSettingsRequired(document);
       fixAwxCredentialFields(document);
       addAwxCredentialTestStatus(document);
       addAwxFeatureFlagsState(document);
@@ -547,6 +548,18 @@ function patchAwxInventoryApi(document: OpenApiDocument) {
  */
 const awxMistypedFields: Record<string, Record<string, SchemaObject>> = {
   JobTemplate: { project: { type: 'integer', nullable: true } },
+  // Computed job fields in the unified jobs list (`awx/api/serializers.py`).
+  UnifiedJobList: {
+    unified_job_template: { type: 'integer', nullable: true, readOnly: true },
+    launched_by: { type: 'object', additionalProperties: true, readOnly: true },
+    elapsed: { type: 'number', readOnly: true },
+    canceled_on: { type: 'string', format: 'date-time', nullable: true, readOnly: true },
+    work_unit_id: { type: 'string', nullable: true, readOnly: true },
+    job_explanation: { type: 'string', readOnly: true },
+    controller_node: { type: 'string', readOnly: true },
+  },
+  // The fields an activity entry changed, keyed by field name.
+  ActivityStream: { changes: { type: 'object', additionalProperties: true, readOnly: true } },
   // Instance capacity and health fields are computed numbers and flags; `errors` is '' when healthy.
   Instance: {
     consumed_capacity: { type: 'number', readOnly: true },
@@ -630,6 +643,13 @@ const awxMistypedResponses: Record<
       },
       required: ['spec'],
     },
+  },
+  // A project's playbooks are a list of paths (`PageFormPlaybookSelect.tsx`).
+  '/api/controller/v2/projects/{id}/playbooks/': {
+    method: 'get',
+    status: '200',
+    mistyped: (responses) => jsonSchema(responses, '200')?.type !== 'array',
+    schema: { type: 'array', items: { type: 'string' } },
   },
   // An instance's peers are the receptor addresses it connects to (`InstancePeers.tsx`).
   '/api/controller/v2/instances/{id}/peers/': {
@@ -826,6 +846,21 @@ const awxCredentialFieldFixes: Record<string, Record<string, SchemaObject>> = {
     namespace: { type: 'string', nullable: true, readOnly: true },
   },
 };
+
+/**
+ * `SettingSingleton` merges every settings category and marks the `system` and
+ * `jobs` fields required, but `GET /settings/{category_slug}/` returns only the
+ * requested category's fields (for example just the `OPA_*` fields for
+ * `policyascode`), so nothing is required.
+ */
+function relaxAwxSettingsRequired(document: OpenApiDocument) {
+  const schema = ((document.components?.schemas ?? {}) as Record<string, SchemaObject>)
+    .SettingSingleton as (SchemaObject & { required?: string[] }) | undefined;
+  if (!schema?.required?.length) {
+    throw new Error('Controller spec no longer requires SettingSingleton fields; remove the patch');
+  }
+  delete schema.required;
+}
 
 function allowAwxBlankChoices(document: OpenApiDocument) {
   const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;

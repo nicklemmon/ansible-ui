@@ -211,7 +211,7 @@ export function systemSettingsHandler({ isK8s }: { isK8s: boolean }) {
   return controller.get('/api/controller/v2/settings/{category_slug}/', ({ params, response }) =>
     params.category_slug === 'system'
       ? response.untyped(HttpResponse.json({ ...systemSettings, IS_K8S: isK8s }))
-      : response.untyped(notFound())
+      : undefined
   );
 }
 
