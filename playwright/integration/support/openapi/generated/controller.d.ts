@@ -51244,7 +51244,7 @@ export interface components {
        */
       image: string | null;
       /** Managed */
-      readonly managed?: string;
+      readonly managed?: boolean;
       /** Modified */
       readonly modified?: string;
       /** Name */
@@ -51260,7 +51260,7 @@ export interface components {
        * @default
        * @enum {string|null}
        */
-      pull?: 'always' | 'missing' | 'never' | null;
+      pull?: 'always' | 'missing' | 'never' | '' | null;
       readonly related?: {
         [key: string]: unknown;
       };
@@ -51425,7 +51425,7 @@ export interface components {
        */
       capacity_adjustment?: string;
       /** Consumed capacity */
-      readonly consumed_capacity?: string;
+      readonly consumed_capacity?: number;
       /**
        * Cpu
        * Format: decimal
@@ -51446,7 +51446,7 @@ export interface components {
        */
       readonly errors?: string;
       /** Health check pending */
-      readonly health_check_pending?: string;
+      readonly health_check_pending?: boolean;
       /**
        * Health check started
        * Format: date-time
@@ -51524,7 +51524,7 @@ export interface components {
        */
       node_type?: 'control' | 'execution' | 'hybrid' | 'hop' | null;
       /** Percent capacity remaining */
-      readonly percent_capacity_remaining?: string;
+      readonly percent_capacity_remaining?: number;
       readonly related?: {
         [key: string]: unknown;
       };
@@ -62455,6 +62455,13 @@ export interface operations {
           'application/json': components['schemas']['Instance'];
         };
       };
+      /** @description The object was attached or detached. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   api_instance_groups_jobs_list: {
@@ -62833,11 +62840,17 @@ export interface operations {
         content: {
           'application/json': {
             count: number;
-            /** Format: uri */
             next?: string | null;
-            /** Format: uri */
             previous?: string | null;
-            results: components['schemas']['Instance'][];
+            results: {
+              address: string;
+              canonical?: boolean;
+              id: number;
+              instance: number;
+              is_internal?: boolean;
+              port?: number;
+              protocol?: string;
+            }[];
           };
         };
       };
