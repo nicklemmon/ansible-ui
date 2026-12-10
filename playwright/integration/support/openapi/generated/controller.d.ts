@@ -50426,7 +50426,9 @@ export interface components {
        * Changes
        * @description A summary of the new and changed values when an object is created, updated, or deleted
        */
-      readonly changes?: string;
+      readonly changes?: {
+        [key: string]: unknown;
+      };
       /** ID */
       readonly id?: number;
       /**
@@ -54665,13 +54667,13 @@ export interface components {
        * @description Enable capturing activity for the activity stream.
        * @default true
        */
-      ACTIVITY_STREAM_ENABLED: boolean;
+      ACTIVITY_STREAM_ENABLED?: boolean;
       /**
        * Enable Activity Stream for Inventory Sync
        * @description Enable capturing activity for the activity stream when running inventory sync.
        * @default false
        */
-      ACTIVITY_STREAM_ENABLED_FOR_INVENTORY_SYNC: boolean;
+      ACTIVITY_STREAM_ENABLED_FOR_INVENTORY_SYNC?: boolean;
       /**
        * @description List of modules allowed to be used by ad-hoc jobs.
        * @default [
@@ -54703,7 +54705,7 @@ export interface components {
        * @default template
        * @enum {string}
        */
-      ALLOW_JINJA_IN_EXTRA_VARS: 'always' | 'never' | 'template';
+      ALLOW_JINJA_IN_EXTRA_VARS?: 'always' | 'never' | 'template';
       /**
        * Allow External Users to Create OAuth2 Tokens
        * @description For security reasons, users from external auth providers (LDAP, SAML, SSO, Radius, and others) are not allowed to create OAuth2 tokens. To change this behavior, enable this setting. Existing tokens will not be deleted when this setting is toggled off.
@@ -54733,7 +54735,7 @@ export interface components {
        * @description Enable HTTP Basic Auth for the API Browser.
        * @default true
        */
-      AUTH_BASIC_ENABLED: boolean;
+      AUTH_BASIC_ENABLED?: boolean;
       /**
        * LDAP Bind DN
        * @description DN (Distinguished Name) of user to bind for all search queries. This is the system user account we will use to login to query LDAP for other user information. Refer to the documentation for example syntax.
@@ -55513,7 +55515,7 @@ export interface components {
        * Last gather date for Automation Analytics.
        * Format: date-time
        */
-      AUTOMATION_ANALYTICS_LAST_GATHER: string | null;
+      AUTOMATION_ANALYTICS_LAST_GATHER?: string | null;
       /**
        * Automation Analytics upload URL
        * @description This setting is used to to configure the upload URL for data collection for Automation Analytics.
@@ -55536,7 +55538,7 @@ export interface components {
        * @description The directory in which the service will create new temporary directories for job execution and isolation (such as credential files).
        * @default /tmp
        */
-      AWX_ISOLATION_BASE_PATH: string;
+      AWX_ISOLATION_BASE_PATH?: string;
       /**
        * @description List of paths that would otherwise be hidden to expose to isolated jobs. Enter one path per line. Volumes will be mounted from the execution node to the container. The supported format is HOST-DIR[:CONTAINER-DIR[:OPTIONS]].
        * @default []
@@ -55629,13 +55631,13 @@ export interface components {
        * @description Controls whether users are prevented from using the built-in authentication system. You probably want to do this if you are using an LDAP or SAML integration.
        * @default false
        */
-      DISABLE_LOCAL_AUTH: boolean;
+      DISABLE_LOCAL_AUTH?: boolean;
       /**
        * Job Event Standard Output Maximum Display Size
        * @description Maximum Size of Standard Output in bytes to display for a single job or ad hoc command event. `stdout` will end with `…` when truncated.
        * @default 1024
        */
-      EVENT_STDOUT_MAX_BYTES_DISPLAY: number;
+      EVENT_STDOUT_MAX_BYTES_DISPLAY?: number;
       /**
        * Ignore Ansible Galaxy SSL Certificate Verification
        * @description If set to true, certificate validation will not be done when installing content from any Galaxy server.
@@ -55650,7 +55652,7 @@ export interface components {
        *       "GIT_SSH_COMMAND": "ssh -o StrictHostKeyChecking=no"
        *     }
        */
-      GALAXY_TASK_ENV: {
+      GALAXY_TASK_ENV?: {
         [key: string]: string;
       };
       /**
@@ -55793,7 +55795,7 @@ export interface components {
        * @description Controls whether any Organization Admin has the privileges to create and manage users and teams. You may want to disable this ability if you are using an LDAP or SAML integration.
        * @default true
        */
-      MANAGE_ORGANIZATION_AUTH: boolean;
+      MANAGE_ORGANIZATION_AUTH?: boolean;
       /**
        * Maximum number of forks per job
        * @description Saving a Job Template with more than this number of forks will result in an error. When set to 0, no limit is applied.
@@ -55805,7 +55807,7 @@ export interface components {
        * @description Maximum number of job events for the UI to retrieve within a single request.
        * @default 4000
        */
-      MAX_UI_JOB_EVENTS: number;
+      MAX_UI_JOB_EVENTS?: number;
       /**
        * Job Event Maximum Websocket Messages Per Second
        * @description Maximum number of messages to update the UI live job output with per second. Value of 0 means no limit.
@@ -56050,7 +56052,7 @@ export interface components {
        * @description Controls whether any Organization Admin can view all users and teams, even those not associated with their Organization.
        * @default true
        */
-      ORG_ADMINS_CAN_SEE_ALL_USERS: boolean;
+      ORG_ADMINS_CAN_SEE_ALL_USERS?: boolean;
       /**
        * User Analytics Tracking State
        * @description Enable or Disable User Analytics Tracking.
@@ -56063,12 +56065,12 @@ export interface components {
        * @description Adds the CLI -vvv flag to ansible-playbook runs of project_update.yml used for project updates.
        * @default false
        */
-      PROJECT_UPDATE_VVV: boolean;
+      PROJECT_UPDATE_VVV?: boolean;
       /**
        * @description If the service is behind a reverse proxy/load balancer, use this setting to configure the proxy IP addresses from which the service should trust custom REMOTE_HOST_HEADERS header values. If this setting is an empty list (the default), the headers specified by REMOTE_HOST_HEADERS will be trusted unconditionally')
        * @default []
        */
-      PROXY_IP_ALLOWED_LIST: string[];
+      PROXY_IP_ALLOWED_LIST?: string[];
       /**
        * RADIUS Port
        * @description Port of RADIUS server.
@@ -56106,7 +56108,7 @@ export interface components {
        *       "REMOTE_HOST"
        *     ]
        */
-      REMOTE_HOST_HEADERS: string[];
+      REMOTE_HOST_HEADERS?: string[];
       /**
        * Automatically Create Organizations and Teams on SAML Login
        * @description When enabled (the default), mapped Organizations and Teams will be created automatically on successful SAML login.
@@ -56118,19 +56120,19 @@ export interface components {
        * @description Maximum number of the same job template that can be waiting to run when launching from a schedule before no more are created.
        * @default 10
        */
-      SCHEDULE_MAX_JOBS: number;
+      SCHEDULE_MAX_JOBS?: number;
       /**
        * Idle Time Force Log Out
        * @description Number of seconds that a user is inactive before they will need to login again.
        * @default 1800
        */
-      SESSION_COOKIE_AGE: number;
+      SESSION_COOKIE_AGE?: number;
       /**
        * Maximum number of simultaneous logged in sessions
        * @description Maximum number of simultaneous logged in sessions a user may have. To disable enter -1.
        * @default -1
        */
-      SESSIONS_PER_USER: number;
+      SESSIONS_PER_USER?: number;
       /**
        * Azure AD OAuth2 Callback URL
        * @description Provide this URL as the callback URL for your application as part of your registration process. Refer to the documentation for more detail.
@@ -56588,7 +56590,7 @@ export interface components {
        * @description Provide the URL, display name, and the name of your app. Refer to the documentation for example syntax.
        * @default {}
        */
-      SOCIAL_AUTH_SAML_ORG_INFO: {
+      SOCIAL_AUTH_SAML_ORG_INFO?: {
         [key: string]: {
           [key: string]: string | null;
         };
@@ -56641,19 +56643,19 @@ export interface components {
        * @description Create a keypair to use as a service provider (SP) and include the private key content here.
        * @default
        */
-      SOCIAL_AUTH_SAML_SP_PRIVATE_KEY: string;
+      SOCIAL_AUTH_SAML_SP_PRIVATE_KEY?: string;
       /**
        * SAML Service Provider Public Certificate
        * @description Create a keypair to use as a service provider (SP) and include the certificate content here.
        * @default
        */
-      SOCIAL_AUTH_SAML_SP_PUBLIC_CERT: string;
+      SOCIAL_AUTH_SAML_SP_PUBLIC_CERT?: string;
       /**
        * SAML Service Provider Support Contact
        * @description Provide the name and email address of the support contact for your service provider. Refer to the documentation for example syntax.
        * @default {}
        */
-      SOCIAL_AUTH_SAML_SUPPORT_CONTACT: {
+      SOCIAL_AUTH_SAML_SUPPORT_CONTACT?: {
         [key: string]: string | null;
       };
       /**
@@ -56679,7 +56681,7 @@ export interface components {
        * @description Provide the name and email address of the technical contact for your service provider. Refer to the documentation for example syntax.
        * @default {}
        */
-      SOCIAL_AUTH_SAML_TECHNICAL_CONTACT: {
+      SOCIAL_AUTH_SAML_TECHNICAL_CONTACT?: {
         [key: string]: string | null;
       };
       /**
@@ -56707,7 +56709,7 @@ export interface components {
        * @description Maximum Size of Standard Output in bytes to display before requiring the output be downloaded.
        * @default 1048576
        */
-      STDOUT_MAX_BYTES_DISPLAY: number;
+      STDOUT_MAX_BYTES_DISPLAY?: number;
       /**
        * Red Hat or Satellite password
        * @description This password is used to retrieve subscription and content information
@@ -56756,13 +56758,13 @@ export interface components {
        * @description This setting is used by services like notifications to render a valid url to the service.
        * @default https://towerhost
        */
-      TOWER_URL_BASE: string;
+      TOWER_URL_BASE?: string;
       /**
        * Enable Live Updates in the UI
        * @description If disabled, the page will not refresh when events are received. Reloading the page will be required to get the latest details.
        * @default true
        */
-      UI_LIVE_UPDATES_ENABLED: boolean;
+      UI_LIVE_UPDATES_ENABLED?: boolean;
     };
     SystemJob: {
       /**
@@ -57223,7 +57225,7 @@ export interface components {
        * Format: date-time
        * @description The date and time when the cancel request was sent.
        */
-      readonly canceled_on?: string;
+      readonly canceled_on?: string | null;
       /**
        * Controller node
        * @description The instance that managed the execution environment.
@@ -57238,10 +57240,9 @@ export interface components {
       description?: string | null;
       /**
        * Elapsed
-       * Format: decimal
        * @description Elapsed time in seconds that the job ran.
        */
-      readonly elapsed?: string;
+      readonly elapsed?: number;
       /**
        * Execution environment
        * @description The container image to be used for execution.
@@ -57282,7 +57283,9 @@ export interface components {
         | 'sync'
         | 'scm';
       /** Launched by */
-      readonly launched_by?: string;
+      readonly launched_by?: {
+        [key: string]: unknown;
+      };
       /** Modified */
       readonly modified?: string;
       /** Name */
@@ -57315,14 +57318,14 @@ export interface components {
       /** Type */
       readonly type?: string;
       /** unified job template */
-      readonly unified_job_template?: string;
+      readonly unified_job_template?: number | null;
       /** Url */
       readonly url?: string;
       /**
        * Work unit id
        * @description The Receptor work unit ID associated with this job.
        */
-      readonly work_unit_id?: string;
+      readonly work_unit_id?: string | null;
     };
     UnifiedJobStdout: {
       /** Result stdout */
@@ -68942,7 +68945,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ProjectPlaybooks'];
+          'application/json': string[];
         };
       };
     };
