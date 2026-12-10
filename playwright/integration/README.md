@@ -182,6 +182,10 @@ Current specs (migration progress from the live suite is tracked in
 - Controller notifiers (create for all nine types, edit, duplicate, delete, bulk
   delete) and management jobs (list, generated schedules, schedule create, edit
   and delete).
+- Controller hosts and groups: host create, edit, delete, bulk delete, facts, and
+  group association from standalone and inventory host pages; smart and
+  constructed host restrictions; group create with variables, edit, bulk delete,
+  related groups, and group hosts.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
@@ -255,6 +259,11 @@ Current patches:
   returns object `defaults` and `job_template_data`, boolean flags and string
   arrays. `POST /schedules/preview/` answers 200 with `{ local, utc }`, and
   `GET /job_templates/{id}/survey_spec/` returns the survey object.
+- **Controller:** sub-lists that attach with `{ id }` and detach with
+  `{ id, disassociate }` answer 204, but the spec documents only 201; 204 is
+  added for the group, host and inventory group sub-lists the UI uses.
+- **Controller:** `GET /hosts/{id}/ansible_facts/` returns a free-form object,
+  but the spec types it as `AnsibleFacts`, which requires `name`; it is widened.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
