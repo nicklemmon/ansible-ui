@@ -35,6 +35,8 @@ const unvalidatedExact = ['/api/'];
  * validation the spec provides.
  */
 const undocumentedServicePaths = [
+  // Receptor addresses back the instance peers and listener address tabs (`useSelectAssociatePeers`).
+  '/api/controller/v2/receptor_addresses/',
   '/api/eda/v1/credential-input-sources/',
   // External credential test actions (`useCredentialsTestModal`, `useCredentialSecretModal`).
   '/api/eda/v1/credential-types/{id}/test/',
@@ -172,6 +174,12 @@ export async function validateMockedResponse(
   });
 
   if (method === 'options' || method === 'head') return undefined;
+  // Django's APPEND_SLASH redirect of a path missing its trailing slash is not an
+  // API response; the redirected request is validated in its own right.
+  const location = response.headers.get('location');
+  if (status === 301 && location && new URL(location, url).pathname === `${url.pathname}/`) {
+    return undefined;
+  }
   const service = servicePrefixes.find(([prefix]) => url.pathname.startsWith(prefix))?.[1];
   if (!service) {
     return isUnvalidatedPath(url.pathname)
