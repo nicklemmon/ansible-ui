@@ -176,6 +176,12 @@ Current specs (migration progress from the live suite is tracked in
 - Controller credential types: search and user filters, create with JSON or YAML
   configuration, edit, delete, bulk delete with the read-only warning, in-use
   delete errors, and the Credentials tab.
+- Controller schedules: create wizard with count, until and time-zone endings,
+  preview request, prompts, survey and exceptions, management job days to keep,
+  rule edits, survey answers on edit, enable toggle, and bulk delete.
+- Controller notifiers (create for all nine types, edit, duplicate, delete, bulk
+  delete) and management jobs (list, generated schedules, schedule create, edit
+  and delete).
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
@@ -243,6 +249,12 @@ Current patches:
   also answer 202 with an empty body; the spec documents only 201.
 - **Controller:** `GET /feature_flags_state/` (flag names mapped to booleans,
   read by the credential form) is missing from the spec and is added.
+- **Controller:** the schedule wizard reads fields the swagger mistypes:
+  `JobTemplate.project` is a nullable integer; `Schedule.dtend` and `next_run`
+  are nullable and the `job_type` and `verbosity` enums accept null; `JobLaunch`
+  returns object `defaults` and `job_template_data`, boolean flags and string
+  arrays. `POST /schedules/preview/` answers 200 with `{ local, utc }`, and
+  `GET /job_templates/{id}/survey_spec/` returns the survey object.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
