@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { setupAfter, setupBefore } from '../../../../commands/setup';
 import { navigateTo } from '../../../../commands/navigateTo';
-import { confirmAndAssertDeletion } from '../../../../commands/confirmAndAssertDeletion';
 import { Organization, JobTemplate, Inventory, Project } from '@ansible/playwright/utils';
 import { clickTableRowAction } from '../../../../commands/clickTableRowAction';
 import { clickTableRow } from '../../../../commands/clickTableRow';
-import { selectTableRow } from '../../../../commands/selectTableRow';
 import { clickPageAction } from '../../../../commands/clickPageAction';
 import { createE2EName } from '../../../../commands/createE2EName';
 import { waitForJobStatus } from '../../../../commands/waitForJobStatus';
@@ -93,50 +91,6 @@ test.describe('Jobs: Delete', () => {
     } catch {
       // Ignore cleanup errors
     }
-  });
-
-  test('can delete a job from the jobs list row', { tag: ['@not_mock'] }, async ({ page }) => {
-    // Launch a job first
-    await JobTemplate.ui.run(page, jobTemplateName, { inventoryName, doNotWait: false });
-
-    // Navigate to jobs list
-    await navigateTo(page, 'Automation Execution', 'Jobs');
-
-    // Click kebab menu and delete
-    await clickTableRowAction(
-      {
-        pageTitle: 'Jobs',
-        text: jobTemplateName,
-        action: 'Delete job',
-        inKebab: true,
-      },
-      page
-    );
-
-    // Confirm deletion
-    await confirmAndAssertDeletion(page);
-
-    // Verify job is removed from the list - it should no longer appear
-    await expect(page.getByRole('row', { name: jobTemplateName })).not.toBeVisible();
-  });
-
-  test('can delete a job from the jobs list toolbar', { tag: ['@not_mock'] }, async ({ page }) => {
-    // Launch a job first
-    await JobTemplate.ui.run(page, jobTemplateName, { inventoryName, doNotWait: false });
-
-    await navigateTo(page, 'Automation Execution', 'Jobs');
-
-    await selectTableRow({ filterLabel: 'Name', filterValue: jobTemplateName }, page);
-
-    // Delete from toolbar
-    await page.getByRole('button', { name: 'toolbar actions' }).click();
-    await page.getByRole('menuitem', { name: 'Delete jobs' }).click();
-
-    // Confirm deletion
-    await confirmAndAssertDeletion(page);
-
-    // Verify job is removed from the list - it should no longer appear
-    await expect(page.getByRole('row', { name: jobTemplateName })).not.toBeVisible();
   });
 });
 

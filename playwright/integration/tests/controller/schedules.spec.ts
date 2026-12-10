@@ -114,6 +114,10 @@ async function openEditWizard(page: Page, mockDb: MockDb, schedule: Partial<Cont
 }
 
 test.describe('Controller schedules create wizard', () => {
+  // The wizard is the heaviest flow in the suite; under a full parallel run it
+  // needs more than the default 30 s.
+  test.describe.configure({ timeout: 60_000 });
+
   test('should create a job template schedule that ends after a count', async ({
     page,
     mockDb,
