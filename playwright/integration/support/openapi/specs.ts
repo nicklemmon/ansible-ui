@@ -51,6 +51,7 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
   hub: {
     file: 'frontend/hub/interfaces/swagger.json',
     toAppPath: (specPath) => specPath.replace(/^\/api\//, '/api/galaxy/'),
+    patch: fixHubNamespaceGroups,
   },
 };
 
@@ -947,4 +948,28 @@ function addAwxFeatureFlagsState(document: OpenApiDocument) {
       },
     },
   };
+}
+
+/** A namespace group, as the UI reads it (`frontend/hub/namespaces/HubNamespace.tsx`). */
+const hubNamespaceGroup: SchemaObject = {
+  type: 'object',
+  properties: {
+    id: { type: 'integer' },
+    name: { type: 'string' },
+    object_roles: { type: 'array', items: { type: 'string' } },
+  },
+};
+
+/**
+ * galaxy_ng's namespace serializers describe `groups` as a string, but the API
+ * returns the groups with their object roles, and the UI reads them as a list
+ * (`HubNamespace.tsx`).
+ */
+function fixHubNamespaceGroups(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  for (const name of ['NamespaceResponse', 'NamespaceSummaryResponse']) {
+    const groups = schemas[name]?.properties?.groups;
+    if (groups?.type !== 'string') throw new Error(`${name}.groups is no longer a string`);
+    schemas[name].properties!.groups = { type: 'array', items: hubNamespaceGroup };
+  }
 }
