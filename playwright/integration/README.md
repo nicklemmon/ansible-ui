@@ -202,6 +202,9 @@ Current specs (migration progress from the live suite is tracked in
   links to resources, project edit, duplicate and Job Templates tab, job delete
   from a row and the toolbar, and job template form validation (duplicate machine
   or vault credentials, invalid extra-vars YAML).
+- Controller access management: assigning user and team roles to credentials,
+  execution environments and instance groups from their access tabs, removing
+  team roles, and removing a user role from the Manage roles page.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
