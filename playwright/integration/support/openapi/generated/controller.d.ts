@@ -52692,12 +52692,14 @@ export interface components {
       /** Can start without user input */
       readonly can_start_without_user_input?: boolean;
       /** Credential needed to start */
-      readonly credential_needed_to_start?: string;
+      readonly credential_needed_to_start?: boolean;
       /** Credential passwords */
       credential_passwords?: string;
       credentials?: number[];
       /** Defaults */
-      readonly defaults?: string;
+      readonly defaults?: {
+        [key: string]: unknown;
+      };
       /** Diff mode */
       diff_mode?: boolean;
       /** Execution environment */
@@ -52710,13 +52712,15 @@ export interface components {
       /** Inventory */
       inventory?: number;
       /** Inventory needed to start */
-      readonly inventory_needed_to_start?: string;
+      readonly inventory_needed_to_start?: boolean;
       /** Job slice count */
       job_slice_count?: number;
       /** Job tags */
       job_tags?: string;
       /** Job template data */
-      readonly job_template_data?: string;
+      readonly job_template_data?: {
+        [key: string]: unknown;
+      };
       /**
        * Job type
        * @enum {string}
@@ -52726,17 +52730,17 @@ export interface components {
       /** Limit */
       limit?: string;
       /** Passwords needed to start */
-      readonly passwords_needed_to_start?: string;
+      readonly passwords_needed_to_start?: string[];
       /** Scm branch */
       scm_branch?: string;
       /** Skip tags */
       skip_tags?: string;
       /** Survey enabled */
-      readonly survey_enabled?: string;
+      readonly survey_enabled?: boolean;
       /** Timeout */
       timeout?: number;
       /** Variables needed to start */
-      readonly variables_needed_to_start?: string;
+      readonly variables_needed_to_start?: string[];
       /**
        * Verbosity
        * @enum {integer}
@@ -54396,7 +54400,7 @@ export interface components {
        * Format: date-time
        * @description The last occurrence of the schedule occurs before this time, aftewards the schedule expires.
        */
-      readonly dtend?: string;
+      readonly dtend?: string | null;
       /**
        * Dtstart
        * Format: date-time
@@ -54448,7 +54452,7 @@ export interface components {
        * Format: date-time
        * @description The next time that the scheduled action will run.
        */
-      readonly next_run?: string;
+      readonly next_run?: string | null;
       readonly related?: {
         [key: string]: unknown;
       };
@@ -65455,12 +65459,11 @@ export interface operations {
         };
         content: {
           'application/json': {
-            count: number;
-            /** Format: uri */
-            next?: string | null;
-            /** Format: uri */
-            previous?: string | null;
-            results: components['schemas']['Empty'][];
+            description?: string;
+            name?: string;
+            spec: {
+              [key: string]: unknown;
+            }[];
           };
         };
       };
@@ -69390,12 +69393,15 @@ export interface operations {
       };
     };
     responses: {
-      201: {
+      200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['SchedulePreview'];
+          'application/json': {
+            local: string[];
+            utc: string[];
+          };
         };
       };
     };

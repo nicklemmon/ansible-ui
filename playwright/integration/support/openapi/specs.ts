@@ -32,7 +32,7 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
       fixAwxCredentialFields(document);
       addAwxCredentialTestStatus(document);
       addAwxFeatureFlagsState(document);
-      fixAwxJobTemplateProject(document);
+      patchAwxScheduleContracts(document);
     },
   },
   eda: {
@@ -346,6 +346,147 @@ function addEdaMissingFields(document: OpenApiDocument) {
 }
 
 /**
+ * Fields the AWX swagger mistypes on endpoints the schedule wizard and details
+ * read. drf-yasg typed computed or JSON fields as strings, and model fields
+ * that can be empty as non-null:
+ *
+ * - `JobTemplate.project` is the project id, an integer, as on `JobTemplate.inventory`.
+ * - `Schedule.dtend` and `next_run` are null for a schedule that never ends or
+ *   has no future run (`ScheduleDetails.tsx` hides them then).
+ * - `GET /job_templates/{id}/launch/` (`JobLaunch`) returns `defaults` and
+ *   `job_template_data` as objects, the `*_needed_to_start` lists as arrays and
+ *   the flags as booleans (`frontend/awx/interfaces/LaunchConfiguration.ts`).
+ */
+const awxMistypedFields: Record<string, Record<string, SchemaObject>> = {
+  JobTemplate: { project: { type: 'integer', nullable: true } },
+  Schedule: {
+    dtend: { type: 'string', format: 'date-time', readOnly: true, nullable: true },
+    next_run: { type: 'string', format: 'date-time', readOnly: true, nullable: true },
+  },
+  JobLaunch: {
+    defaults: { type: 'object', additionalProperties: true, readOnly: true },
+    job_template_data: { type: 'object', additionalProperties: true, readOnly: true },
+    survey_enabled: { type: 'boolean', readOnly: true },
+    credential_needed_to_start: { type: 'boolean', readOnly: true },
+    inventory_needed_to_start: { type: 'boolean', readOnly: true },
+    passwords_needed_to_start: { type: 'array', items: { type: 'string' }, readOnly: true },
+    variables_needed_to_start: { type: 'array', items: { type: 'string' }, readOnly: true },
+  },
+};
+
+/**
+ * Nullable enum fields: the API returns null for launch prompts a schedule
+ * does not set, but the converted spec's enums do not list null, so a null
+ * fails validation.
+ */
+const awxNullableEnums: Record<string, string[]> = { Schedule: ['job_type', 'verbosity'] };
+
+/**
+ * Responses the AWX swagger documents with the wrong status or body:
+ *
+ * - `POST /schedules/preview/` answers 200 with the next occurrences in local
+ *   time and UTC (`useScheduleSteps.tsx`, `ScheduleSummary.tsx`), not 201 with
+ *   the posted rrule.
+ * - `GET /job_templates/{id}/survey_spec/` returns the survey itself
+ *   (`frontend/awx/interfaces/Survey.ts`), not a paginated list.
+ *
+ * `mistyped` recognizes the wrong documentation, so the patch throws once the
+ * spec is fixed.
+ */
+type ResponsesObject = Record<
+  string,
+  { description?: string; content?: Record<string, { schema?: SchemaObject }> }
+>;
+const jsonSchema = (responses: ResponsesObject, status: string) =>
+  responses[status]?.content?.['application/json']?.schema;
+
+const awxMistypedResponses: Record<
+  string,
+  {
+    method: string;
+    status: string;
+    mistyped: (responses: ResponsesObject) => boolean;
+    schema: SchemaObject;
+  }
+> = {
+  '/api/controller/v2/schedules/preview/': {
+    method: 'post',
+    status: '200',
+    mistyped: (responses) => !responses['200'] && !!responses['201'],
+    schema: {
+      type: 'object',
+      properties: {
+        local: { type: 'array', items: { type: 'string' } },
+        utc: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['local', 'utc'],
+    },
+  },
+  '/api/controller/v2/job_templates/{id}/survey_spec/': {
+    method: 'get',
+    status: '200',
+    mistyped: (responses) => !!jsonSchema(responses, '200')?.properties?.count,
+    schema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string' },
+        description: { type: 'string' },
+        spec: { type: 'array', items: { type: 'object', additionalProperties: true } },
+      },
+      required: ['spec'],
+    },
+  },
+};
+
+function patchAwxScheduleContracts(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  for (const [name, fields] of Object.entries(awxMistypedFields)) {
+    for (const [field, property] of Object.entries(fields)) {
+      const current = schemas[name]?.properties?.[field];
+      // Every patched field is a string in the spec; a nullable patch of a string field
+      // is stale once the spec makes the field nullable.
+      const stale = property.type === 'string' ? current?.nullable : false;
+      if (current?.type !== 'string' || stale) {
+        throw new Error(`Controller spec now types ${name}.${field} correctly; remove the patch`);
+      }
+      const { title, description } = current as { title?: string; description?: string };
+      schemas[name].properties![field] = {
+        ...(title && { title }),
+        ...(description && { description }),
+        ...property,
+      };
+    }
+  }
+  for (const [name, fields] of Object.entries(awxNullableEnums)) {
+    for (const field of fields) {
+      const property = schemas[name]?.properties?.[field] as
+        | (SchemaObject & { enum?: unknown[] })
+        | undefined;
+      if (!property?.nullable || !property.enum || property.enum.includes(null)) {
+        throw new Error(`Controller spec now allows null for ${name}.${field}; remove the patch`);
+      }
+      property.enum = [...property.enum, null];
+    }
+  }
+  for (const [specPath, entry] of Object.entries(awxMistypedResponses)) {
+    const operation = document.paths[specPath]?.[entry.method] as
+      | { responses?: ResponsesObject }
+      | undefined;
+    if (!operation?.responses || !entry.mistyped(operation.responses)) {
+      throw new Error(
+        `Controller spec now documents ${entry.method.toUpperCase()} ${specPath}; remove the patch`
+      );
+    }
+    operation.responses = {
+      [entry.status]: {
+        description: '',
+        content: { 'application/json': { schema: entry.schema } },
+      },
+    };
+  }
+}
+
+/**
  * AWX serializers describe `related` and `summary_fields` as strings in the
  * generated swagger, but the API returns objects. Widen exactly those
  * properties so fixtures can carry realistic data; everything else in the
@@ -470,20 +611,4 @@ function addAwxFeatureFlagsState(document: OpenApiDocument) {
       },
     },
   };
-}
-
-/**
- * `JobTemplate.project` is typed as a string, but the API returns the project
- * id (an integer, or null once the project is deleted), as it does for
- * `inventory`. The credential Job Templates tab lists job templates.
- */
-function fixAwxJobTemplateProject(document: OpenApiDocument) {
-  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
-  const current = schemas.JobTemplate?.properties?.project;
-  if (current?.type !== 'string') {
-    throw new Error(
-      'Controller spec no longer types JobTemplate.project as a string; remove the patch'
-    );
-  }
-  schemas.JobTemplate.properties!.project = { ...current, type: 'integer', nullable: true };
 }
