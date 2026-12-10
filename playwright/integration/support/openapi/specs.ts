@@ -27,7 +27,13 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
   controller: {
     file: 'frontend/awx/interfaces/generated-from-swagger/swagger.json',
     toAppPath: (specPath) => specPath.replace(/^\/api\/\{version\}\//, '/api/controller/v2/'),
-    patch: (document) => widenAwxObjectFields(document),
+    patch: (document) => {
+      widenAwxObjectFields(document);
+      fixAwxCredentialFields(document);
+      addAwxCredentialTestStatus(document);
+      addAwxFeatureFlagsState(document);
+      fixAwxJobTemplateProject(document);
+    },
   },
   eda: {
     file: 'frontend/eda/interfaces/generated/openapi.json',
@@ -359,4 +365,125 @@ function widenAwxObjectFields(document: OpenApiDocument) {
       }
     }
   }
+}
+
+/**
+ * Credential and credential type serializers describe some computed fields as
+ * non-null strings, but the API returns other types (`awx/api/serializers.py`):
+ * `managed`, and a credential's `cloud` and `kubernetes` flags, are booleans;
+ * a custom credential type has no `namespace` (null), and so a credential of
+ * that type has no `kind`, which mirrors the type's namespace. The UI reads
+ * `managed` to mark types read-only (`useDeleteCredentialTypes.tsx`).
+ */
+const awxCredentialSchemas = [
+  'Credential',
+  'CredentialSerializerCreate',
+  'OrganizationCredentialSerializerCreate',
+  'TeamCredentialSerializerCreate',
+  'UserCredentialSerializerCreate',
+];
+const awxCredentialFieldFixes: Record<string, Record<string, SchemaObject>> = {
+  ...Object.fromEntries(
+    awxCredentialSchemas.map((name) => [
+      name,
+      {
+        managed: { type: 'boolean', readOnly: true },
+        cloud: { type: 'boolean', readOnly: true },
+        kubernetes: { type: 'boolean', readOnly: true },
+        kind: { type: 'string', nullable: true, readOnly: true },
+      },
+    ])
+  ),
+  CredentialType: {
+    managed: { type: 'boolean', readOnly: true },
+    namespace: { type: 'string', nullable: true, readOnly: true },
+  },
+};
+
+function fixAwxCredentialFields(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  for (const [name, fields] of Object.entries(awxCredentialFieldFixes)) {
+    for (const [field, property] of Object.entries(fields)) {
+      const current = schemas[name]?.properties?.[field];
+      if (current?.type !== 'string' || current.nullable) {
+        throw new Error(
+          `Controller spec no longer types ${name}.${field} as a non-null string; remove the patch`
+        );
+      }
+      schemas[name].properties![field] = { title: current.title, ...property };
+    }
+  }
+}
+
+/**
+ * The external credential test actions (`POST /credentials/{id}/test/` and
+ * `POST /credential_types/{id}/test/`, used by `CredentialsExternalTestModal`
+ * and the credential plugins dialog) answer `202 Accepted` with an empty
+ * object when the secret lookup succeeds, but the spec documents only 201.
+ */
+const awxCredentialTestPaths = [
+  '/api/controller/v2/credentials/{id}/test/',
+  '/api/controller/v2/credential_types/{id}/test/',
+];
+
+function addAwxCredentialTestStatus(document: OpenApiDocument) {
+  for (const specPath of awxCredentialTestPaths) {
+    const post = document.paths[specPath]?.post as
+      | { responses?: Record<string, unknown> }
+      | undefined;
+    if (!post?.responses) throw new Error(`Controller spec has no POST ${specPath}`);
+    if ('202' in post.responses) {
+      throw new Error(
+        `Controller spec already documents 202 for POST ${specPath}; remove the patch`
+      );
+    }
+    post.responses['202'] = {
+      description: 'The secret lookup succeeded.',
+      content: { 'application/json': { schema: { $ref: '#/components/schemas/Empty' } } },
+    };
+  }
+}
+
+/**
+ * `GET /feature_flags_state/` (`frontend/awx/common/useFeatureFlags.tsx`, read by
+ * the credential form for the OIDC workload identity flag) is missing from the
+ * committed spec. The API returns each feature flag name mapped to whether it
+ * is enabled.
+ */
+function addAwxFeatureFlagsState(document: OpenApiDocument) {
+  const specPath = '/api/controller/v2/feature_flags_state/';
+  if (document.paths[specPath]) {
+    throw new Error(`Controller spec already defines ${specPath}; remove the patch`);
+  }
+  document.paths[specPath] = {
+    get: {
+      operationId: 'api_feature_flags_state_list',
+      responses: {
+        '200': {
+          description: 'Feature flag names mapped to whether they are enabled.',
+          content: {
+            'application/json': {
+              schema: { type: 'object', additionalProperties: { type: 'boolean' } },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+/**
+ * `JobTemplate.project` is typed as a string, but the API returns the project
+ * id (an integer, or null once the project is deleted), as it does for
+ * `inventory`. The credential Job Templates tab lists job templates.
+ */
+function fixAwxJobTemplateProject(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  const current = schemas.JobTemplate?.properties?.project;
+  if (current?.type !== 'string') {
+    throw new Error(
+      'Controller spec no longer types JobTemplate.project as a string; remove the patch'
+    );
+  }
+  schemas.JobTemplate.properties!.project = { ...current, type: 'integer', nullable: true };
 }

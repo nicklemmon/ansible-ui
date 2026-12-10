@@ -17,6 +17,7 @@ import {
   type EdaActivation,
 } from '../factories';
 import { controller, eda, notFound, restCollection } from '../http';
+import { controllerCredentialHandlers } from './controller-credentials';
 import { accessManagementHandlers } from './eda-access-management';
 import { credentialLinkingHandlers } from './eda-credential-linking';
 import { credentialTypeHandlers } from './eda-credential-types';
@@ -38,6 +39,9 @@ export const collections = {
   controllerWorkflowJobTemplates: 'controller.workflow_job_templates',
   controllerInventories: 'controller.inventories',
   controllerOrganizations: 'controller.organizations',
+  controllerCredentials: 'controller.credentials',
+  controllerCredentialTypes: 'controller.credential_types',
+  controllerCredentialInputSources: 'controller.credential_input_sources',
   edaActivations: 'eda.activations',
   edaCredentials: 'eda.credentials',
   edaCredentialTypes: 'eda.credential_types',
@@ -94,9 +98,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     controller.get('/api/controller/v2/organizations/{id}/instance_groups/', ({ response }) =>
       response(200).json(emptyPage)
     ),
-    controller.get('/api/controller/v2/credential_types/', ({ response }) =>
-      response(200).json(emptyPage)
-    ),
+    ...controllerCredentialHandlers(db),
     controller.get('/api/controller/v2/labels/', ({ response }) => response(200).json(emptyPage)),
     controller.get('/api/controller/v2/inventories/{id}/instance_groups/', ({ response }) =>
       response(200).json(emptyPage)
