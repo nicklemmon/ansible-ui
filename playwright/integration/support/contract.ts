@@ -37,6 +37,8 @@ const unvalidatedExact = ['/api/'];
 const undocumentedServicePaths = [
   // Receptor addresses back the instance peers and listener address tabs (`useSelectAssociatePeers`).
   '/api/controller/v2/receptor_addresses/',
+  // The User Access tab list (`ResourceUserAccess.tsx`).
+  '/api/controller/v2/role_user_access/',
   '/api/eda/v1/credential-input-sources/',
   // External credential test actions (`useCredentialsTestModal`, `useCredentialSecretModal`).
   '/api/eda/v1/credential-types/{id}/test/',

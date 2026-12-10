@@ -1,4 +1,4 @@
-import { HttpResponse, type AnyHandler } from 'msw';
+import { HttpResponse, http, type AnyHandler } from 'msw';
 import type { PlatformRbacRole } from '../../../../platform/interfaces/PlatformRbacRole';
 import type { PlatformTeam } from '../../../../platform/interfaces/PlatformTeam';
 import type { PlatformUser } from '../../../../platform/interfaces/PlatformUser';
@@ -28,10 +28,13 @@ const {
 } = accessManagementCollections;
 
 /**
- * The EDA collection that holds each content type's objects, read by name
+ * The EDA or Controller collection that holds each content type's objects, read by name
  * without importing resources.ts (it imports this file).
  */
 const objectCollections: Record<string, string> = {
+  'awx.credential': 'controller.credentials',
+  'awx.executionenvironment': 'controller.execution_environments',
+  'awx.instancegroup': 'controller.instance_groups',
   'eda.activation': 'eda.activations',
   'eda.decisionenvironment': 'eda.decision_environments',
   'eda.edacredential': 'eda.credentials',
@@ -47,8 +50,8 @@ const badRequest = (errors: Record<string, string[]>) => HttpResponse.json(error
 
 /**
  * Gateway users, teams, role definitions, and role assignments behind the EDA
- * User Access and Team Access tabs and their assignment wizards, plus EDA's
- * `role_user_access` list. Gateway has no committed spec, so its handlers are
+ * and Controller User Access and Team Access tabs and their assignment wizards,
+ * plus the EDA and Controller `role_user_access` lists. Gateway has no committed spec, so its handlers are
  * untyped and its responses unvalidated; `role_user_access` is checked against
  * the patched EDA spec.
  */
@@ -68,6 +71,45 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     return { role, objectId: Number(object.id), objectName: object.name };
   };
 
+  const roleUserAccess = (
+    prefix: string,
+    params: { model_name: string; pk: string }
+  ): EdaRoleUserAccess[] => {
+    const roleUrl = (id: number) =>
+      db.get<PlatformRbacRole & MockRecord>(gatewayRoleDefinitions, id)?.url;
+    const assignments = db
+      .all<GatewayRoleUserAssignment>(gatewayRoleUserAssignments)
+      .filter(
+        (assignment) =>
+          assignment.content_type === params.model_name && assignment.object_id === params.pk
+      );
+    const users: EdaRoleUserAccess[] = db
+      .all<PlatformUser>(gatewayUsers)
+      .map((user) => ({
+        id: user.id,
+        url: user.url,
+        related: {
+          details: `${prefix}/role_user_access/${params.model_name}/${params.pk}/${user.summary_fields.resource.ansible_id}/`,
+        },
+        username: user.username,
+        first_name: user.first_name ?? '',
+        last_name: user.last_name ?? '',
+        is_superuser: !!user.is_superuser,
+        object_role_assignments: assignments
+          .filter((assignment) => assignment.user === user.id)
+          .map((assignment) => ({
+            id: assignment.id,
+            type: 'direct',
+            role_definition: {
+              ...(assignment.summary_fields.role_definition as { id: number; name: string }),
+              url: roleUrl(assignment.role_definition),
+            },
+          })),
+      }))
+      .filter((user) => user.is_superuser || user.object_role_assignments.length > 0);
+    return users;
+  };
+
   return [
     // Permission and resource type names for the role columns; none are needed.
     gateway.get('/api/gateway/v1/service-index/role-types/', () => HttpResponse.json(emptyPage)),
@@ -78,6 +120,8 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
       collection: gatewayUsers,
       path: '/api/gateway/v1/users/',
       methods: ['list', 'retrieve'],
+      // The Manage roles pages look a user up by ansible id.
+      filterLookups: { resource__ansible_id: 'summary_fields__resource__ansible_id' },
     }),
     ...restCollection(db, {
       collection: gatewayTeams,
@@ -131,40 +175,25 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
 
     // Superusers, and users with a direct role on one object, each with the
     // roles they hold on it.
-    eda.get('/api/eda/v1/role_user_access/{model_name}/{pk}/', ({ params, request, response }) => {
-      const roleUrl = (id: number) =>
-        db.get<PlatformRbacRole & MockRecord>(gatewayRoleDefinitions, id)?.url;
-      const assignments = db
-        .all<GatewayRoleUserAssignment>(gatewayRoleUserAssignments)
-        .filter(
-          (assignment) =>
-            assignment.content_type === params.model_name && assignment.object_id === params.pk
-        );
-      const users: EdaRoleUserAccess[] = db
-        .all<PlatformUser>(gatewayUsers)
-        .map((user) => ({
-          id: user.id,
-          url: user.url,
-          related: {
-            details: `/api/eda/v1/role_user_access/${params.model_name}/${params.pk}/${user.summary_fields.resource.ansible_id}/`,
-          },
-          username: user.username,
-          first_name: user.first_name ?? '',
-          last_name: user.last_name ?? '',
-          is_superuser: !!user.is_superuser,
-          object_role_assignments: assignments
-            .filter((assignment) => assignment.user === user.id)
-            .map((assignment) => ({
-              id: assignment.id,
-              type: 'direct',
-              role_definition: {
-                ...(assignment.summary_fields.role_definition as { id: number; name: string }),
-                url: roleUrl(assignment.role_definition),
-              },
-            })),
-        }))
-        .filter((user) => user.is_superuser || user.object_role_assignments.length > 0);
-      return response(200).json(db.paginate(users, new URL(request.url)));
-    }),
+    eda.get('/api/eda/v1/role_user_access/{model_name}/{pk}/', ({ params, request, response }) =>
+      response(200).json(db.paginate(roleUserAccess('/api/eda/v1', params), new URL(request.url)))
+    ),
+    // One user's roles on an object through their teams, shown on the Manage
+    // roles pages; no test gives a user team roles.
+    http.get('/api/controller/v2/role_user_access/:model_name/:pk/:ansible_id/', () =>
+      HttpResponse.json(emptyPage)
+    ),
+    // The Controller list is not in the Controller spec (see `contract.ts`).
+    http.get('/api/controller/v2/role_user_access/:model_name/:pk/', ({ params, request }) =>
+      HttpResponse.json(
+        db.paginate(
+          roleUserAccess('/api/controller/v2', {
+            model_name: String(params.model_name),
+            pk: String(params.pk),
+          }),
+          new URL(request.url)
+        )
+      )
+    ),
   ];
 }

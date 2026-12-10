@@ -519,7 +519,10 @@ test.describe('Inventory groups', () => {
     expect((await createRequest).postDataJSON()).toMatchObject({ name: 'web-eu', inventory: 1 });
     const [, created] = mockDb.all<ControllerGroup>(controllerGroups);
     expect((await linkRequest).postDataJSON()).toEqual({ id: created.id });
-    await expect(page).toHaveURL(`${inventoryUrl}/groups/21/nested-groups`);
+    // The list adds its paging and sort to the query string once it loads.
+    await expect(page).toHaveURL(
+      (url) => url.pathname === `${inventoryUrl}/groups/21/nested-groups`
+    );
     await expect(page.getByRole('link', { name: 'web-eu' })).toBeVisible();
 
     await page
