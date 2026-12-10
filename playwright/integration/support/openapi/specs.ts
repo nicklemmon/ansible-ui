@@ -29,6 +29,7 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
     toAppPath: (specPath) => specPath.replace(/^\/api\/\{version\}\//, '/api/controller/v2/'),
     patch: (document) => {
       widenAwxObjectFields(document);
+      allowAwxBlankChoices(document);
       fixAwxCredentialFields(document);
       addAwxCredentialTestStatus(document);
       addAwxFeatureFlagsState(document);
@@ -546,6 +547,13 @@ function patchAwxInventoryApi(document: OpenApiDocument) {
  */
 const awxMistypedFields: Record<string, Record<string, SchemaObject>> = {
   JobTemplate: { project: { type: 'integer', nullable: true } },
+  // Instance capacity and health fields are computed numbers and flags; `errors` is '' when healthy.
+  Instance: {
+    consumed_capacity: { type: 'number', readOnly: true },
+    percent_capacity_remaining: { type: 'number', readOnly: true },
+    health_check_pending: { type: 'boolean', readOnly: true },
+    errors: { type: 'string', readOnly: true },
+  },
   Schedule: {
     dtend: { type: 'string', format: 'date-time', readOnly: true, nullable: true },
     next_run: { type: 'string', format: 'date-time', readOnly: true, nullable: true },
@@ -623,6 +631,38 @@ const awxMistypedResponses: Record<
       required: ['spec'],
     },
   },
+  // An instance's peers are the receptor addresses it connects to (`InstancePeers.tsx`).
+  '/api/controller/v2/instances/{id}/peers/': {
+    method: 'get',
+    status: '200',
+    mistyped: (responses) =>
+      JSON.stringify(jsonSchema(responses, '200') ?? {}).includes('Instance'),
+    schema: {
+      type: 'object',
+      properties: {
+        count: { type: 'integer' },
+        next: { type: 'string', nullable: true },
+        previous: { type: 'string', nullable: true },
+        results: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'integer' },
+              address: { type: 'string' },
+              port: { type: 'integer' },
+              protocol: { type: 'string' },
+              instance: { type: 'integer' },
+              canonical: { type: 'boolean' },
+              is_internal: { type: 'boolean' },
+            },
+            required: ['id', 'address', 'instance'],
+          },
+        },
+      },
+      required: ['count', 'results'],
+    },
+  },
 };
 
 function patchAwxScheduleContracts(document: OpenApiDocument) {
@@ -685,6 +725,7 @@ const awxAttachDetachPaths = [
   '/api/controller/v2/groups/{id}/hosts/',
   '/api/controller/v2/hosts/{id}/groups/',
   '/api/controller/v2/inventories/{id}/groups/',
+  '/api/controller/v2/instance_groups/{id}/instances/',
 ];
 
 function addAwxAttachDetachResponses(document: OpenApiDocument) {
@@ -752,6 +793,13 @@ function widenAwxObjectFields(document: OpenApiDocument) {
  * that type has no `kind`, which mirrors the type's namespace. The UI reads
  * `managed` to mark types read-only (`useDeleteCredentialTypes.tsx`).
  */
+/**
+ * Choice fields with a blank default: an execution environment's `pull` is `''`
+ * until a policy is chosen (the form's "None" option), but the generated enum
+ * lists only the named policies.
+ */
+const awxBlankChoiceFields: Record<string, string[]> = { ExecutionEnvironment: ['pull'] };
+
 const awxCredentialSchemas = [
   'Credential',
   'CredentialSerializerCreate',
@@ -771,11 +819,28 @@ const awxCredentialFieldFixes: Record<string, Record<string, SchemaObject>> = {
       },
     ])
   ),
+  // Execution environments return `managed` as a boolean too (the UI marks managed ones read-only).
+  ExecutionEnvironment: { managed: { type: 'boolean', readOnly: true } },
   CredentialType: {
     managed: { type: 'boolean', readOnly: true },
     namespace: { type: 'string', nullable: true, readOnly: true },
   },
 };
+
+function allowAwxBlankChoices(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  for (const [name, fields] of Object.entries(awxBlankChoiceFields)) {
+    for (const field of fields) {
+      const property = schemas[name]?.properties?.[field] as
+        | (SchemaObject & { enum?: unknown[] })
+        | undefined;
+      if (!property?.enum || property.enum.includes('')) {
+        throw new Error(`Controller spec now allows a blank ${name}.${field}; remove the patch`);
+      }
+      property.enum = [...property.enum, ''];
+    }
+  }
+}
 
 function fixAwxCredentialFields(document: OpenApiDocument) {
   const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;

@@ -108,7 +108,9 @@ mockDb.seed(collections.controllerJobTemplates, [
 `iendswith`, `in`, `isnull`, `gt`, `gte`, `lt`, `lte`, `regex`, `iregex`),
 `or__` and `not__` prefixes, and comma-separated exact values (`type=a,b`).
 Related-field lookups (`credential_type__kind=external`) follow nested
-objects in the stored records. Filters the store cannot apply, such as a
+objects in the stored records, and `<field>__id` also matches a related field
+stored as its id (`execution_environment__id=1` on `execution_environment: 1`).
+Filters the store cannot apply, such as a
 related field the records only hold as an id (`organization__name__icontains`
 on a record with `organization_id`) or fields no record has, are ignored and
 listed in the `ignored-filters` attachment. Do not assert on the effect of an
@@ -189,6 +191,12 @@ Current specs (migration progress from the live suite is tracked in
   group association from standalone and inventory host pages; smart and
   constructed host restrictions; group create with variables, edit, bulk delete,
   related groups, and group hosts.
+- Controller infrastructure: execution environments (create, edit from details
+  and list, delete, bulk delete, Templates tab); instance and container groups
+  (create, edit from list and details, delete, bulk delete); instances on
+  Kubernetes (add, listener port validation, disable, remove, bulk remove, peers,
+  listener addresses); instance group membership (associate, toggle, bulk
+  disassociate); and the topology view (nodes, sidebar links, a 50-node mesh).
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
@@ -223,9 +231,11 @@ UI calls, and applies documented patches. `support/contract.ts` validates every
 mocked JSON response with Ajv. Paths without a spec must be listed in
 `unvalidatedPrefixes` there (Gateway, metrics, Lightspeed, and `/api/`); any
 other unknown `/api/` path is a violation. Endpoints the API serves but a
-committed spec omits (EDA credential input sources and the external credential test actions; entries may contain `{param}` segments) go in
+committed spec omits (EDA credential input sources, the external credential test actions, and Controller receptor addresses; entries may contain `{param}` segments) go in
 `undocumentedServicePaths`; they are accepted only when the spec has no match,
-and the contract fails to build once the spec documents them. It reports a violation when the endpoint or method is
+and the contract fails to build once the spec documents them. A 301 that only
+appends a trailing slash (Django's `APPEND_SLASH`) is not validated; the
+redirected request is. It reports a violation when the endpoint or method is
 not in the spec, a success status is not documented, or the body does not match
 the schema. Error statuses are validated only when the spec documents them.
 
@@ -273,6 +283,14 @@ Current patches:
   returns path strings, `/constructed_inventories/` and
   `/inventories/{id}/input_inventories/` are added, and 204 is documented for
   associating instance groups, labels and notifiers.
+- **Controller:** `managed` on execution environments is a boolean, and an
+  execution environment's `pull` may be blank (`''`, the form's "None"), which
+  the enum omits. Instance capacity and health fields (`consumed_capacity`,
+  `percent_capacity_remaining`, `health_check_pending`, `errors`) are typed as
+  non-empty strings but are numbers, a flag and a possibly empty string.
+  `GET /instances/{id}/peers/` returns receptor addresses, not instances, and
+  204 is documented for `/instance_groups/{id}/instances/` associations.
+  `/receptor_addresses/` is undocumented and listed in `contract.ts`.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
