@@ -18,6 +18,7 @@ import {
 } from '../factories';
 import { controller, eda, notFound, restCollection } from '../http';
 import { controllerCredentialHandlers } from './controller-credentials';
+import { schedulesNotifiersHandlers } from './controller-schedules-notifiers';
 import { accessManagementHandlers } from './eda-access-management';
 import { credentialLinkingHandlers } from './eda-credential-linking';
 import { credentialTypeHandlers } from './eda-credential-types';
@@ -104,6 +105,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
       response(200).json(emptyPage)
     ),
 
+    ...schedulesNotifiersHandlers(db),
     ...accessManagementHandlers(db),
     ...credentialTypeHandlers(db),
     ...decisionEnvironmentHandlers(db),
