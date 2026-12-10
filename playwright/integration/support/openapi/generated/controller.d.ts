@@ -5312,6 +5312,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/controller/v2/feature_flags_state/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['api_feature_flags_state_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/controller/v2/groups/': {
     parameters: {
       query?: never;
@@ -50862,7 +50878,7 @@ export interface components {
     };
     Credential: {
       /** Cloud */
-      readonly cloud?: string;
+      readonly cloud?: boolean;
       /** Created */
       readonly created?: string;
       /**
@@ -50884,11 +50900,11 @@ export interface components {
        */
       inputs?: Record<string, never>;
       /** Kind */
-      readonly kind?: string;
+      readonly kind?: string | null;
       /** Kubernetes */
-      readonly kubernetes?: string;
+      readonly kubernetes?: boolean;
       /** Managed */
-      readonly managed?: string;
+      readonly managed?: boolean;
       /** Modified */
       readonly modified?: string;
       /** Name */
@@ -50942,7 +50958,7 @@ export interface components {
     };
     CredentialSerializerCreate: {
       /** Cloud */
-      readonly cloud?: string;
+      readonly cloud?: boolean;
       /** Created */
       readonly created?: string;
       /**
@@ -50964,11 +50980,11 @@ export interface components {
        */
       inputs?: Record<string, never>;
       /** Kind */
-      readonly kind?: string;
+      readonly kind?: string | null;
       /** Kubernetes */
-      readonly kubernetes?: string;
+      readonly kubernetes?: boolean;
       /** Managed */
-      readonly managed?: string;
+      readonly managed?: boolean;
       /** Modified */
       readonly modified?: string;
       /** Name */
@@ -51040,13 +51056,13 @@ export interface components {
         | 'cryptography'
         | null;
       /** Managed */
-      readonly managed?: string;
+      readonly managed?: boolean;
       /** Modified */
       readonly modified?: string;
       /** Name */
       name: string | null;
       /** Namespace */
-      readonly namespace?: string;
+      readonly namespace?: string | null;
       readonly related?: {
         [key: string]: unknown;
       };
@@ -53175,7 +53191,7 @@ export interface components {
        */
       prevent_instance_group_fallback?: boolean | null;
       /** Project */
-      project?: string | null;
+      project?: number | null;
       readonly related?: {
         [key: string]: unknown;
       };
@@ -53575,7 +53591,7 @@ export interface components {
     };
     OrganizationCredentialSerializerCreate: {
       /** Cloud */
-      readonly cloud?: string;
+      readonly cloud?: boolean;
       /** Created */
       readonly created?: string;
       /**
@@ -53597,11 +53613,11 @@ export interface components {
        */
       inputs?: Record<string, never>;
       /** Kind */
-      readonly kind?: string;
+      readonly kind?: string | null;
       /** Kubernetes */
-      readonly kubernetes?: string;
+      readonly kubernetes?: boolean;
       /** Managed */
-      readonly managed?: string;
+      readonly managed?: boolean;
       /** Modified */
       readonly modified?: string;
       /** Name */
@@ -56998,7 +57014,7 @@ export interface components {
     };
     TeamCredentialSerializerCreate: {
       /** Cloud */
-      readonly cloud?: string;
+      readonly cloud?: boolean;
       /** Created */
       readonly created?: string;
       /**
@@ -57020,11 +57036,11 @@ export interface components {
        */
       inputs?: Record<string, never>;
       /** Kind */
-      readonly kind?: string;
+      readonly kind?: string | null;
       /** Kubernetes */
-      readonly kubernetes?: string;
+      readonly kubernetes?: boolean;
       /** Managed */
-      readonly managed?: string;
+      readonly managed?: boolean;
       /** Modified */
       readonly modified?: string;
       /** Name */
@@ -57321,7 +57337,7 @@ export interface components {
     };
     UserCredentialSerializerCreate: {
       /** Cloud */
-      readonly cloud?: string;
+      readonly cloud?: boolean;
       /** Created */
       readonly created?: string;
       /**
@@ -57343,11 +57359,11 @@ export interface components {
        */
       inputs?: Record<string, never>;
       /** Kind */
-      readonly kind?: string;
+      readonly kind?: string | null;
       /** Kubernetes */
-      readonly kubernetes?: string;
+      readonly kubernetes?: boolean;
       /** Managed */
-      readonly managed?: string;
+      readonly managed?: boolean;
       /** Modified */
       readonly modified?: string;
       /** Name */
@@ -59927,6 +59943,15 @@ export interface operations {
           'application/json': components['schemas']['Empty'];
         };
       };
+      /** @description The secret lookup succeeded. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Empty'];
+        };
+      };
     };
   };
   api_credentials_list: {
@@ -60413,6 +60438,15 @@ export interface operations {
           'application/json': components['schemas']['Empty'];
         };
       };
+      /** @description The secret lookup succeeded. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Empty'];
+        };
+      };
     };
   };
   api_dashboard_list: {
@@ -60720,6 +60754,28 @@ export interface operations {
             /** Format: uri */
             previous?: string | null;
             results: components['schemas']['UnifiedJobTemplate'][];
+          };
+        };
+      };
+    };
+  };
+  api_feature_flags_state_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Feature flag names mapped to whether they are enabled. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            [key: string]: boolean;
           };
         };
       };

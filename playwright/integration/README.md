@@ -169,6 +169,13 @@ Current specs (migration progress from the live suite is tracked in
 
 - Platform organizations: list, filter, pagination, delete, details, create wizard.
 - Controller templates (list, delete) and inventories (list, details, create).
+- Controller credentials: list, search, edit, delete, bulk delete, duplicate,
+  details, Job Templates tab, type-specific forms (Vault, cloud, machine prompts
+  and privilege escalation, custom types), sub-key pattern validation, external
+  credential tests, and input-source linking on create and edit.
+- Controller credential types: search and user filters, create with JSON or YAML
+  configuration, edit, delete, bulk delete with the read-only warning, in-use
+  delete errors, and the Credentials tab.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
@@ -229,6 +236,13 @@ Current patches:
 - **Controller:** `related` and `summary_fields` are typed as strings in the
   generated swagger but are objects in API responses. They are widened to
   objects.
+- **Controller:** `managed`, `cloud` and `kubernetes` on credentials and
+  `managed` on credential types are booleans, not strings; credential `kind` and
+  credential type `namespace` can be null.
+- **Controller:** `POST credentials/{id}/test/` and `POST credential_types/{id}/test/`
+  also answer 202 with an empty body; the spec documents only 201.
+- **Controller:** `GET /feature_flags_state/` (flag names mapped to booleans,
+  read by the credential form) is missing from the spec and is added.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
