@@ -205,6 +205,8 @@ Current specs (migration progress from the live suite is tracked in
 - Controller access management: assigning user and team roles to credentials,
   execution environments and instance groups from their access tabs, removing
   team roles, and removing a user role from the Manage roles page.
+- Hub namespaces: create with resources and links, edit, delete from details and
+  in bulk, the CLI configuration URL, and the empty Collections tab.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
@@ -306,6 +308,8 @@ Current patches:
   `work_unit_id`, `job_explanation`, `controller_node`) and
   `ActivityStream.changes` are retyped, and `GET /projects/{id}/playbooks/`
   returns a list of strings.
+- **Hub:** the namespace serializers describe `groups` as a string; the API
+  returns a list of groups with their object roles (`HubNamespace.tsx`).
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
