@@ -1,10 +1,7 @@
-import { InstanceGroup, Inventory, InventoryHost, Organization } from '@ansible/playwright/utils';
+import { Inventory, InventoryHost, Organization } from '@ansible/playwright/utils';
 import { expect, test, type Page } from '@playwright/test';
 import { clickPageAction } from '../../../../../../commands/clickPageAction';
-import { confirmAndAssertDeletion } from '../../../../../../commands/confirmAndAssertDeletion';
 import { createE2EName } from '../../../../../../commands/createE2EName';
-import { filterTableByText } from '../../../../../../commands/filterTableByText';
-import { navigateTo } from '../../../../../../commands/navigateTo';
 import { setupAfter, setupBefore } from '../../../../../../commands/setup';
 import { syncConstructedInventoryAndWait } from '../../../../../../commands/syncConstructedInventoryAndWait';
 
@@ -21,77 +18,9 @@ async function setSourceVarsYaml(page: Page, yaml: string) {
 test.beforeEach(setupBefore({ path: '/execution/infrastructure/inventories' }));
 test.afterEach(setupAfter);
 
+// Constructed inventory forms, details, and input inventory order are covered by
+// playwright/integration/tests/controller/inventories.spec.ts; these need real syncs.
 test.describe('Constructed Inventory', () => {
-  test(
-    'should create constructed inventory with all fields and delete',
-    { tag: ['@not_mock'] },
-    async ({ page }) => {
-      test.setTimeout(180000);
-      const instanceGroupName = createE2EName('instanceGroup');
-      const inventory1Name = createE2EName('inventory');
-      const inventory2Name = createE2EName('inventory');
-      const constructedInventoryName = createE2EName('constructed-inventory');
-      const cacheTimeoutValue = Math.floor(Math.random() * 15);
-      const verbosityValue = Math.floor(Math.random() * 3);
-
-      // Create resources using utilities
-      const organization = await Organization.api.create(page);
-      const instanceGroup = await InstanceGroup.api.create(page, { name: instanceGroupName });
-      const inventory1 = await Inventory.api.create(page, {
-        name: inventory1Name,
-        organization: organization.id,
-      });
-      const inventory2 = await Inventory.api.create(page, {
-        name: inventory2Name,
-        organization: organization.id,
-      });
-
-      let constructedInventory: string | null = null;
-
-      try {
-        // Create constructed inventory via UI with all fields
-        constructedInventory = await Inventory.ui.createConstructed(page, {
-          name: constructedInventoryName,
-          description: `Description of "${constructedInventoryName}" created by Playwright`,
-          organizationName: organization.name,
-          instanceGroupNames: [instanceGroupName],
-          inputInventoryNames: [inventory1Name, inventory2Name],
-          cacheTimeout: cacheTimeoutValue,
-          verbosity: String(verbosityValue),
-          limit: '5',
-          sourceVars: 'plugin: constructed',
-        });
-
-        // Verify inventory was created and details are displayed
-        await expect(
-          page.getByRole('heading', { name: constructedInventoryName, exact: true })
-        ).toBeVisible();
-        await expect(page.getByTestId('name')).toHaveText(constructedInventoryName);
-        await expect(page.getByTestId('description')).toHaveText(
-          `Description of "${constructedInventoryName}" created by Playwright`
-        );
-        await expect(page.getByTestId('type')).toHaveText('Constructed inventory');
-        await expect(page.getByTestId('organization')).toHaveText(organization.name);
-
-        // Delete from details page
-        await clickPageAction('Delete inventory', page);
-        await confirmAndAssertDeletion(page);
-
-        // AWX deletion is async (202) — use API delete to ensure cleanup completes
-        await Inventory.api.deleteByName(page, constructedInventoryName).catch(() => {});
-        constructedInventory = null;
-      } finally {
-        // Cleanup using utilities - Organization.api.deleteByName handles dependent resources
-        if (constructedInventory) {
-          await Inventory.api.delete(page, inventory1.id).catch(() => {});
-          await Inventory.api.delete(page, inventory2.id).catch(() => {});
-        }
-        await InstanceGroup.api.delete(page, instanceGroup.id).catch(() => {});
-        await Organization.api.deleteByName(page, organization.name);
-      }
-    }
-  );
-
   test(
     'should edit description and source_vars, then sync inventory successfully',
     { tag: ['@not_mock'] },
@@ -204,89 +133,6 @@ test.describe('Constructed Inventory', () => {
         await expect(page.getByTestId('inventory-sources-with-active-failures')).toHaveText('1', {
           timeout: 15000,
         });
-      } finally {
-        // Cleanup - Organization.api.deleteByName handles dependent inventories
-        await Organization.api.deleteByName(page, organization.name);
-      }
-    }
-  );
-
-  test(
-    'should reorder input inventories and verify persistence',
-    { tag: ['@not_mock'] },
-    async ({ page }) => {
-      const inventory1Name = createE2EName('inventory-1');
-      const inventory2Name = createE2EName('inventory-2');
-      const inventory3Name = createE2EName('inventory-3');
-      const constructedInventoryName = createE2EName('constructed-inventory');
-
-      // Create resources using utilities
-      const organization = await Organization.api.create(page);
-      await Inventory.api.create(page, {
-        name: inventory1Name,
-        organization: organization.id,
-      });
-      await Inventory.api.create(page, {
-        name: inventory2Name,
-        organization: organization.id,
-      });
-      await Inventory.api.create(page, {
-        name: inventory3Name,
-        organization: organization.id,
-      });
-
-      try {
-        // Create constructed inventory with three input inventories
-        await Inventory.ui.createConstructed(page, {
-          name: constructedInventoryName,
-          organizationName: organization.name,
-          inputInventoryNames: [inventory1Name, inventory2Name, inventory3Name],
-          sourceVars: 'plugin: constructed',
-        });
-
-        // Get the initial order of input inventories
-        await expect(page.getByTestId('input-inventories')).toBeVisible();
-        const initialOrder = await page
-          .getByTestId('input-inventories')
-          .locator('ul > li')
-          .allTextContents();
-
-        // Edit inventory to reorder
-        await clickPageAction('Edit inventory', page);
-        await expect(page.getByRole('heading', { name: 'Edit' })).toBeVisible();
-
-        // Remove the first inventory from the selection
-        const firstInventoryName = initialOrder[0];
-        await page
-          .getByLabel('Label group category')
-          .getByRole('button', { name: `close ${firstInventoryName}` })
-          .click();
-
-        // Re-add it (it will be added to the end)
-        await page.getByLabel('Search input').fill(firstInventoryName);
-        await page.getByRole('checkbox', { name: firstInventoryName }).click();
-
-        // Save the inventory
-        await page.getByRole('button', { name: 'Save inventory' }).click();
-        await expect(
-          page.getByRole('heading', { name: constructedInventoryName, exact: true })
-        ).toBeVisible();
-
-        // Navigate back to list and then back to details to verify persistence
-        await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-        await filterTableByText({ filterValue: constructedInventoryName }, page);
-        await page.getByRole('link', { name: constructedInventoryName, exact: true }).click();
-
-        // Verify the new order
-        await expect(page.getByTestId('input-inventories')).toBeVisible();
-        const newOrder = await page
-          .getByTestId('input-inventories')
-          .locator('ul > li')
-          .allTextContents();
-
-        // Expected order: second, third, first (first moved to end)
-        const expectedOrder = [...initialOrder.slice(1), initialOrder[0]];
-        expect(newOrder).toEqual(expectedOrder);
       } finally {
         // Cleanup - Organization.api.deleteByName handles dependent inventories
         await Organization.api.deleteByName(page, organization.name);
