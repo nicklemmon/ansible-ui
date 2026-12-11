@@ -45,6 +45,7 @@ const objectCollections: Record<string, string> = {
   'galaxy.ansiblerepository': 'hub.repositories',
   'galaxy.collectionremote': 'hub.collection_remotes',
   'galaxy.namespace': 'hub.namespaces',
+  'shared.team': 'gateway.teams',
 };
 
 /** An execution environment's container namespace, the object its access tabs assign roles on. */
@@ -103,6 +104,21 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
         : db.get<MockRecord & { name: string }>(objectCollections[role.content_type] ?? '', id);
     if (!object) return badRequest({ object_id: ['Object does not exist.'] });
     return { role, objectId: object.id, objectName: object.name };
+  };
+
+  const teamAssignments = (roleName: string) =>
+    db
+      .all<GatewayRoleUserAssignment>(gatewayRoleUserAssignments)
+      .filter(
+        (assignment) =>
+          assignment.content_type === 'shared.team' &&
+          (assignment.summary_fields.role_definition as { name: string }).name === roleName
+      );
+  const teamMembers = (teamId: string, roleName: string) => {
+    const userIds = teamAssignments(roleName)
+      .filter((assignment) => assignment.object_id === teamId)
+      .map((assignment) => assignment.user);
+    return db.all<PlatformUser>(gatewayUsers).filter((user) => userIds.includes(user.id));
   };
 
   const roleUserAccess = (
@@ -270,6 +286,26 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     http.get('/api/controller/v2/role_user_access/:model_name/:pk/:ansible_id/', () =>
       HttpResponse.json(emptyPage)
     ),
+    // Team membership is a `Team Member` or `Team Admin` role on the team.
+    http.get('/api/gateway/v1/teams/:id/users/', ({ params, request }) =>
+      HttpResponse.json(
+        db.paginate(teamMembers(String(params.id), 'Team Member'), new URL(request.url))
+      )
+    ),
+    http.get('/api/gateway/v1/teams/:id/admins/', ({ params, request }) =>
+      HttpResponse.json(
+        db.paginate(teamMembers(String(params.id), 'Team Admin'), new URL(request.url))
+      )
+    ),
+    http.get('/api/gateway/v1/users/:id/teams/', ({ params, request }) => {
+      const teamIds = teamAssignments('Team Member')
+        .filter((assignment) => String(assignment.user) === params.id)
+        .map((assignment) => assignment.object_id);
+      const teams = db
+        .all<PlatformTeam>(gatewayTeams)
+        .filter((team) => teamIds.includes(String(team.id)));
+      return HttpResponse.json(db.paginate(teams, new URL(request.url)));
+    }),
     // A user's organizations and authenticators, and the authenticator plugins,
     // shown on the user pages; none in these tests.
     http.get('/api/gateway/v1/users/:id/organizations/', () => HttpResponse.json(emptyPage)),
