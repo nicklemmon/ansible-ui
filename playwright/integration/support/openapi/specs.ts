@@ -996,7 +996,22 @@ function fixHubCollectionSearch(document: OpenApiDocument) {
   }
 }
 
+/**
+ * An import's `messages` is a list of log lines (`CollectionImport.messages`
+ * in the frontend), and its `error` is null until the import fails.
+ */
+function fixHubImportDetail(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  const properties = schemas.ImportTaskDetailResponse?.properties;
+  if (properties?.messages?.type !== 'object' || properties.error?.type !== 'object') {
+    throw new Error('ImportTaskDetailResponse.messages or .error is no longer an object');
+  }
+  properties.messages = { type: 'array', items: { type: 'object' } };
+  properties.error.nullable = true;
+}
+
 function patchHubContracts(document: OpenApiDocument) {
   fixHubNamespaceGroups(document);
   fixHubCollectionSearch(document);
+  fixHubImportDetail(document);
 }

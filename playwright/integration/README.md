@@ -225,6 +225,8 @@ Current specs (migration progress from the live suite is tracked in
   from the system, copying a version to another repository, and deprecating and
   undeprecating. Hub feature flags are a standalone install's defaults
   (repositories shown, no signing service).
+- Hub my imports and task management: opening a namespace's imports and
+  resetting to the empty state, an import with its log, and a task's details.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
@@ -332,7 +334,8 @@ Current patches:
   not in the spec, so that path is listed in `contract.ts`.
 - **Hub:** in the collection version search, `RepositoryResponse.gpgkey` is
   nullable, and `contents` in `CollectionSummaryResponse` and
-  `ansible.CollectionVersionResponse` is a list.
+  `ansible.CollectionVersionResponse` is a list; an import's `messages` is a list
+  and its `error` is nullable.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
