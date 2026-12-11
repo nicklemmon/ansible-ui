@@ -234,6 +234,9 @@ Current specs (migration progress from the live suite is tracked in
   namespace, an execution environment (its container namespace), a repository
   and a remote. The gateway `role_user_access` list backs the Hub User Access
   tabs; Hub objects are addressed by uuid.
+- Platform teams and users: create, edit and delete from the list and details
+  pages, and bulk delete. Creating an auditor assigns the `Platform Auditor`
+  system role, which marks the user `is_platform_auditor`.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
