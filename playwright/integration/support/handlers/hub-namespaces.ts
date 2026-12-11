@@ -55,8 +55,8 @@ const notFound = () => HttpResponse.json({ detail: 'Not found.' }, { status: 404
 
 /**
  * Collection namespaces: the namespace list (`namespaces` and the editable
- * `my-namespaces`), create, edit, delete, and the empty collection list on
- * the namespace Collections tab.
+ * `my-namespaces`), create, edit and delete. A namespace's collections come from
+ * the collection version search in `hub-collections.ts`.
  */
 export function hubNamespaceHandlers(db: MockDb): AnyHandler[] {
   const byName = (name: unknown) =>
@@ -115,11 +115,6 @@ export function hubNamespaceHandlers(db: MockDb): AnyHandler[] {
       );
       return HttpResponse.json(namespace, { status: 201 });
     })
-  );
-  handlers.push(
-    http.get('/api/galaxy/v3/plugin/ansible/search/collection-versions/', ({ request }) =>
-      HttpResponse.json(hubPage(db, [], new URL(request.url)))
-    )
   );
   return handlers;
 }
