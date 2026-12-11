@@ -230,6 +230,10 @@ Current specs (migration progress from the live suite is tracked in
 - Hub execution environments: creating a remote execution environment, editing
   its description and upstream name, deleting it, adding and editing its README,
   and its images and activity tabs.
+- Hub access: assigning a user role and assigning and removing a team role on a
+  namespace, an execution environment (its container namespace), a repository
+  and a remote. The gateway `role_user_access` list backs the Hub User Access
+  tabs; Hub objects are addressed by uuid.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
