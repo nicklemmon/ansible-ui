@@ -29,6 +29,7 @@ import { credentialTypeHandlers } from './eda-credential-types';
 import { decisionEnvironmentHandlers } from './eda-decision-environments';
 import { eventStreamHandlers } from './eda-event-streams';
 import { rulebookActivationsHandlers } from './eda-rulebook-activations';
+import { hubCollectionHandlers } from './hub-collections';
 import { hubNamespaceHandlers } from './hub-namespaces';
 import { pulpTaskHandlers } from './hub-pulp';
 import { hubRemoteRegistryHandlers } from './hub-remote-registries';
@@ -120,6 +121,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     ...hubRemoteHandlers(db),
     ...hubRemoteRegistryHandlers(db),
     ...hubRepositoryHandlers(db),
+    ...hubCollectionHandlers(db),
     ...pulpTaskHandlers(),
     ...accessManagementHandlers(db),
     ...credentialTypeHandlers(db),
