@@ -26,8 +26,8 @@ function withSecrets(remote: HubRemote, body: Record<string, unknown>): Partial<
 
 /**
  * Collection remotes in Pulp: list (by name), create, retrieve, update and
- * delete (both run as completed tasks), and the empty list of repositories
- * that use a remote.
+ * delete (both run as completed tasks). The repositories that use a remote come
+ * from `hub-repositories.ts`.
  */
 export function hubRemoteHandlers(db: MockDb): AnyHandler[] {
   return [
@@ -65,8 +65,5 @@ export function hubRemoteHandlers(db: MockDb): AnyHandler[] {
       }
       return acceptedTask();
     }),
-    http.get('/api/galaxy/pulp/api/v3/repositories/ansible/ansible/', ({ request }) =>
-      HttpResponse.json(pulpPage(db, [], new URL(request.url)))
-    ),
   ];
 }
