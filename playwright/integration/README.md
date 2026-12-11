@@ -240,6 +240,10 @@ Current specs (migration progress from the live suite is tracked in
 - Platform roles: creating custom roles from the gateway's role types, required
   field and duplicate name validation, editing, and deleting. Role names are
   unique on create and update, as in the API.
+- Platform organizations: create with policy enforcement, edit, delete and
+  bulk delete, and OPTIONS-driven name validation. A new gateway organization
+  gets a Controller twin with the same `ansible_id` (the wizard waits for it and
+  PATCHes `opa_query_path` there); renames and deletes follow.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
