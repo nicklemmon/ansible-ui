@@ -1,9 +1,9 @@
 import { HttpResponse, http, type AnyHandler } from 'msw';
 import type { MockDb } from '../db';
 import { repositorySummary, type HubCollectionVersion } from '../factories/hub-collections';
-import type { HubRepository } from '../factories/hub-repositories';
+import type { HubDistribution, HubRepository } from '../factories/hub-repositories';
 import { hubPage } from './hub-namespaces';
-import { acceptedTask } from './hub-pulp';
+import { acceptedTask, pulpPage } from './hub-pulp';
 import { hubRepositoryCollections } from './hub-repositories';
 
 export const hubCollectionCollections = {
@@ -11,7 +11,7 @@ export const hubCollectionCollections = {
 } as const;
 
 const { hubCollectionVersions } = hubCollectionCollections;
-const { hubRepositories } = hubRepositoryCollections;
+const { hubRepositories, hubDistributions } = hubRepositoryCollections;
 
 /** Search filters that read nested fields of a search result. */
 const searchFields: Record<string, (item: HubCollectionVersion) => string> = {
@@ -47,6 +47,37 @@ function search(items: HubCollectionVersion[], url: URL) {
     }
     return true;
   });
+}
+
+/** A version's Pulp content record; the API leaves out `exclude_fields`. */
+function contentRecord(item: HubCollectionVersion, exclude: string[]) {
+  const { collection_version: version } = item;
+  const record: Record<string, unknown> = {
+    pulp_href: version.pulp_href,
+    namespace: version.namespace,
+    name: version.name,
+    version: version.version,
+    description: version.description,
+    requires_ansible: version.requires_ansible,
+    pulp_created: version.pulp_created,
+    authors: ['Ansible'],
+    license: ['GPL-3.0-or-later'],
+    tags: version.tags,
+    dependencies: version.dependencies,
+    contents: version.contents,
+    docs_blob: {
+      collection_readme: {
+        name: 'README.md',
+        html: `<h1>${version.namespace}.${version.name}</h1><p>${version.description}</p>`,
+      },
+      documentation_files: [],
+      contents: [],
+    },
+    files: {},
+    manifest: {},
+  };
+  for (const field of exclude) delete record[field];
+  return record;
 }
 
 /** Query parameters `search` applies itself, removed before `hubPage` pages the result. */
@@ -99,6 +130,16 @@ export function hubCollectionHandlers(db: MockDb): AnyHandler[] {
     return acceptedTask();
   };
 
+  const removeEverywhere = (namespace: string, name: string, version?: string) => {
+    for (const item of db.all<HubCollectionVersion>(hubCollectionVersions)) {
+      const { collection_version: cv } = item;
+      if (cv.namespace === namespace && cv.name === name && (!version || cv.version === version)) {
+        db.remove(hubCollectionVersions, item.id);
+      }
+    }
+    return acceptedTask();
+  };
+
   return [
     http.get('/api/galaxy/v3/plugin/ansible/search/collection-versions/', ({ request }) => {
       const url = new URL(request.url);
@@ -115,6 +156,85 @@ export function hubCollectionHandlers(db: MockDb): AnyHandler[] {
       for (const param of handledParams) query.searchParams.delete(param);
       return HttpResponse.json(hubPage(db, matches, query));
     }),
+    // Pulp content for one version (details, documentation and contents tabs).
+    http.get('/api/galaxy/pulp/api/v3/content/ansible/collection_versions/', ({ request }) => {
+      const url = new URL(request.url);
+      const exclude = (url.searchParams.get('exclude_fields') ?? '').split(',').filter(Boolean);
+      const seen = new Set<string>();
+      const records = search(db.all<HubCollectionVersion>(hubCollectionVersions), url)
+        .filter(
+          (item) =>
+            !seen.has(item.collection_version.pulp_href) &&
+            !!seen.add(item.collection_version.pulp_href)
+        )
+        .map((item) => ({
+          id: item.collection_version.pulp_href.split('/').at(-2) ?? '',
+          ...contentRecord(item, exclude),
+        }));
+      const query = new URL(url);
+      for (const param of [...handledParams, 'exclude_fields']) query.searchParams.delete(param);
+      return HttpResponse.json(pulpPage(db, records, query));
+    }),
+    // Versions that depend on this one, and its import log: none in these tests.
+    http.get('/api/galaxy/_ui/v1/collection-versions/', ({ request }) =>
+      HttpResponse.json(hubPage(db, [], new URL(request.url)))
+    ),
+    http.get('/api/galaxy/_ui/v1/imports/collections/', ({ request }) =>
+      HttpResponse.json(hubPage(db, [], new URL(request.url)))
+    ),
+    // Removing versions from one repository.
+    http.post(
+      '/api/galaxy/pulp/api/v3/repositories/ansible/ansible/:id/modify/',
+      async ({ params, request }) => {
+        const repository = db.get<HubRepository>(hubRepositories, String(params.id));
+        if (!repository) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 });
+        const body = (await request.json()) as { remove_content_units?: string[] };
+        for (const item of db.all<HubCollectionVersion>(hubCollectionVersions)) {
+          if (
+            item.repository.name === repository.name &&
+            body.remove_content_units?.includes(item.collection_version.pulp_href)
+          ) {
+            db.remove(hubCollectionVersions, item.id);
+          }
+        }
+        return acceptedTask();
+      }
+    ),
+    // Deleting a collection or one version everywhere, and deprecating a collection
+    // in the repository a distribution serves.
+    http.delete(
+      '/api/galaxy/v3/plugin/ansible/content/:basePath/collections/index/:namespace/:name/',
+      ({ params }) => removeEverywhere(String(params.namespace), String(params.name))
+    ),
+    http.delete(
+      '/api/galaxy/v3/plugin/ansible/content/:basePath/collections/index/:namespace/:name/versions/:version/',
+      ({ params }) =>
+        removeEverywhere(String(params.namespace), String(params.name), String(params.version))
+    ),
+    http.patch(
+      '/api/galaxy/v3/plugin/ansible/content/:basePath/collections/index/:namespace/:name/',
+      async ({ params, request }) => {
+        const { deprecated } = (await request.json()) as { deprecated: boolean };
+        const distribution = db
+          .all<HubDistribution>(hubDistributions)
+          .find((item) => item.base_path === params.basePath);
+        const repository = db
+          .all<HubRepository>(hubRepositories)
+          .find((item) => item.pulp_href === distribution?.repository);
+        for (const item of db.all<HubCollectionVersion>(hubCollectionVersions)) {
+          if (
+            item.repository.name === repository?.name &&
+            item.collection_version.namespace === params.namespace &&
+            item.collection_version.name === params.name
+          ) {
+            db.update<HubCollectionVersion>(hubCollectionVersions, item.id, {
+              is_deprecated: deprecated,
+            });
+          }
+        }
+        return acceptedTask();
+      }
+    ),
     http.post(
       '/api/galaxy/pulp/api/v3/repositories/ansible/ansible/:id/move_collection_version/',
       ({ params, request }) => transfer(request, String(params.id), true)

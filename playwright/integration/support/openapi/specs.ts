@@ -987,11 +987,13 @@ function fixHubCollectionSearch(document: OpenApiDocument) {
     throw new Error('RepositoryResponse.gpgkey is no longer a non-null string');
   }
   gpgkey.nullable = true;
-  const summary = schemas.CollectionSummaryResponse?.properties;
-  if (summary?.contents?.type !== 'object') {
-    throw new Error('CollectionSummaryResponse.contents is no longer an object');
+  for (const name of ['CollectionSummaryResponse', 'ansible.CollectionVersionResponse']) {
+    const properties = schemas[name]?.properties;
+    if (properties?.contents?.type !== 'object') {
+      throw new Error(`${name}.contents is no longer an object`);
+    }
+    properties.contents = { type: 'array', items: { type: 'object' }, readOnly: true };
   }
-  summary.contents = { type: 'array', items: { type: 'object' }, readOnly: true };
 }
 
 function patchHubContracts(document: OpenApiDocument) {

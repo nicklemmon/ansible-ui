@@ -220,6 +220,11 @@ Current specs (migration progress from the live suite is tracked in
 - Hub collection approvals: approving a collection moves it from `staging` to
   the approved repository; rejecting moves it to `rejected`. The collection
   version search and Pulp's move and copy are backed by `hub-collections.ts`.
+- Hub collection details: details and documentation, the distributions that
+  serve a collection, deleting a version from one repository or a collection
+  from the system, copying a version to another repository, and deprecating and
+  undeprecating. Hub feature flags are a standalone install's defaults
+  (repositories shown, no signing service).
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
@@ -326,7 +331,8 @@ Current patches:
 - **Hub:** galaxy_ng's `_ui/v1/execution-environments/registries/` views are
   not in the spec, so that path is listed in `contract.ts`.
 - **Hub:** in the collection version search, `RepositoryResponse.gpgkey` is
-  nullable and `CollectionSummaryResponse.contents` is a list.
+  nullable, and `contents` in `CollectionSummaryResponse` and
+  `ansible.CollectionVersionResponse` is a list.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
