@@ -9944,8 +9944,7 @@ export interface components {
     CollectionSummary: Record<string, never>;
     /** @description Collection Version serializer without docs blob. */
     CollectionSummaryResponse: {
-      /** @description A JSON field with data about the contents. */
-      readonly contents?: Record<string, never>;
+      readonly contents?: Record<string, never>[];
       /** @description A dict declaring Collections that this collection requires to be installed for it to be usable. */
       readonly dependencies?: Record<string, never>;
       /** @description A short summary description of the collection. */
@@ -11414,7 +11413,11 @@ export interface components {
       company?: string;
       description?: string;
       email?: string;
-      groups: string;
+      groups: {
+        id?: number;
+        name?: string;
+        object_roles?: string[];
+      }[];
       /** Format: int64 */
       readonly id?: number;
       links?: components['schemas']['NamespaceLinkResponse'][];
@@ -11437,7 +11440,11 @@ export interface components {
       company?: string;
       description?: string;
       email?: string;
-      groups: string;
+      groups: {
+        id?: number;
+        name?: string;
+        object_roles?: string[];
+      }[];
       /** Format: int64 */
       readonly id?: number;
       readonly metadata_sha256?: string;
@@ -13595,7 +13602,7 @@ export interface components {
     RepositoryResponse: {
       readonly content_count?: number;
       description?: string | null;
-      gpgkey: string;
+      gpgkey: string | null;
       name: string;
       /** Format: uuid */
       readonly pulp_id?: string;
