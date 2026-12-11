@@ -175,11 +175,8 @@ export function hubCollectionHandlers(db: MockDb): AnyHandler[] {
       for (const param of [...handledParams, 'exclude_fields']) query.searchParams.delete(param);
       return HttpResponse.json(pulpPage(db, records, query));
     }),
-    // Versions that depend on this one, and its import log: none in these tests.
+    // Versions that depend on this one: none in these tests.
     http.get('/api/galaxy/_ui/v1/collection-versions/', ({ request }) =>
-      HttpResponse.json(hubPage(db, [], new URL(request.url)))
-    ),
-    http.get('/api/galaxy/_ui/v1/imports/collections/', ({ request }) =>
       HttpResponse.json(hubPage(db, [], new URL(request.url)))
     ),
     // Removing versions from one repository.
