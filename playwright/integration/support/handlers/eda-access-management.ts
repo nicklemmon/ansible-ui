@@ -39,7 +39,18 @@ const objectCollections: Record<string, string> = {
   'eda.decisionenvironment': 'eda.decision_environments',
   'eda.edacredential': 'eda.credentials',
   'eda.project': 'eda.projects',
+  'galaxy.ansiblerepository': 'hub.repositories',
+  'galaxy.collectionremote': 'hub.collection_remotes',
+  'galaxy.namespace': 'hub.namespaces',
 };
+
+/** An execution environment's container namespace, the object its access tabs assign roles on. */
+function containerNamespace(db: MockDb, id: string) {
+  const environment = db
+    .all<MockRecord & { namespace: { id: string; name: string } }>('hub.execution_environments')
+    .find((ee) => ee.namespace.id === id);
+  return environment?.namespace;
+}
 
 /** Role lists filter by `content_type__api_slug`; the records hold the slug as `content_type`. */
 const contentTypeLookup = { content_type__api_slug: 'content_type' };
@@ -63,12 +74,14 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
       Number(body.role_definition)
     );
     if (!role?.content_type) return badRequest({ role_definition: ['Invalid role definition.'] });
-    const object = db.get<MockRecord & { name: string }>(
-      objectCollections[role.content_type] ?? '',
-      Number(body.object_id)
-    );
+    // Hub objects have uuid ids; the rest are numbers.
+    const id = String(body.object_id);
+    const object =
+      role.content_type === 'galaxy.containernamespace'
+        ? containerNamespace(db, id)
+        : db.get<MockRecord & { name: string }>(objectCollections[role.content_type] ?? '', id);
     if (!object) return badRequest({ object_id: ['Object does not exist.'] });
-    return { role, objectId: Number(object.id), objectName: object.name };
+    return { role, objectId: object.id, objectName: object.name };
   };
 
   const roleUserAccess = (
@@ -182,6 +195,21 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     // roles pages; no test gives a user team roles.
     http.get('/api/controller/v2/role_user_access/:model_name/:pk/:ansible_id/', () =>
       HttpResponse.json(emptyPage)
+    ),
+    // The Hub User Access tabs read the gateway's list; one user's team roles stay empty.
+    http.get('/api/gateway/v1/role_user_access/:model_name/:pk/:ansible_id/', () =>
+      HttpResponse.json(emptyPage)
+    ),
+    http.get('/api/gateway/v1/role_user_access/:model_name/:pk/', ({ params, request }) =>
+      HttpResponse.json(
+        db.paginate(
+          roleUserAccess('/api/gateway/v1', {
+            model_name: String(params.model_name),
+            pk: String(params.pk),
+          }),
+          new URL(request.url)
+        )
+      )
     ),
     // The Controller list is not in the Controller spec (see `contract.ts`).
     http.get('/api/controller/v2/role_user_access/:model_name/:pk/', ({ params, request }) =>

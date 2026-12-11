@@ -85,7 +85,8 @@ export function buildRoleDefinition(
 
 interface AssignmentTarget {
   role: PlatformRbacRole;
-  objectId: number;
+  /** A number, or a uuid for Hub objects. */
+  objectId: number | string;
   objectName: string;
 }
 
