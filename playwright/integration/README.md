@@ -237,6 +237,9 @@ Current specs (migration progress from the live suite is tracked in
 - Platform teams and users: create, edit and delete from the list and details
   pages, and bulk delete. Creating an auditor assigns the `Platform Auditor`
   system role, which marks the user `is_platform_auditor`.
+- Platform roles: creating custom roles from the gateway's role types, required
+  field and duplicate name validation, editing, and deleting. Role names are
+  unique on create and update, as in the API.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and

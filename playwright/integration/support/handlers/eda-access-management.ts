@@ -6,6 +6,7 @@ import type { MockDb, MockRecord } from '../db';
 import {
   buildAccessUser,
   buildGatewayTeam,
+  buildRoleDefinition,
   buildRoleTeamAssignment,
   buildRoleUserAssignment,
   type EdaRoleUserAccess,
@@ -58,6 +59,22 @@ function containerNamespace(db: MockDb, id: string) {
 const contentTypeLookup = { content_type__api_slug: 'content_type' };
 
 const emptyPage = { count: 0, next: null, previous: null, results: [] };
+
+/** Resource types the role form offers, from the gateway's service index. */
+const roleTypes = [
+  ['galaxy', 'namespace', null],
+  ['galaxy', 'collectionremote', null],
+  ['awx', 'inventory', 'shared.organization'],
+  ['awx', 'credential', 'shared.organization'],
+  ['eda', 'project', 'shared.organization'],
+].map(([service, model, parent]) => ({
+  api_slug: `${service}.${model}`,
+  service,
+  app_label: service,
+  model,
+  parent_content_type: parent,
+  pk_field_type: service === 'galaxy' && model !== 'namespace' ? 'uuid' : 'integer',
+}));
 
 const badRequest = (errors: Record<string, string[]>) => HttpResponse.json(errors, { status: 400 });
 
@@ -129,7 +146,9 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
 
   return [
     // Permission and resource type names for the role columns; none are needed.
-    gateway.get('/api/gateway/v1/service-index/role-types/', () => HttpResponse.json(emptyPage)),
+    gateway.get('/api/gateway/v1/service-index/role-types/', () =>
+      HttpResponse.json({ ...emptyPage, count: roleTypes.length, results: roleTypes })
+    ),
     gateway.get('/api/gateway/v1/service-index/role-permissions/', () =>
       HttpResponse.json(emptyPage)
     ),
@@ -169,11 +188,35 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
         };
       },
     }),
+    // Role names are unique; other writes fall through to the collection.
+    http.post('/api/gateway/v1/role_definitions/', async ({ request }) => {
+      const { name } = (await request.clone().json()) as { name?: string };
+      const taken = db
+        .all<PlatformRbacRole & MockRecord>(gatewayRoleDefinitions)
+        .some((role) => role.name === name);
+      return taken
+        ? badRequest({ name: ['Role definition with this name already exists.'] })
+        : undefined;
+    }),
+    http.patch('/api/gateway/v1/role_definitions/:id/', async ({ params, request }) => {
+      const { name } = (await request.clone().json()) as { name?: string };
+      const taken = db
+        .all<PlatformRbacRole & MockRecord>(gatewayRoleDefinitions)
+        .some((role) => role.name === name && String(role.id) !== params.id);
+      return taken
+        ? badRequest({ name: ['Role definition with this name already exists.'] })
+        : undefined;
+    }),
     ...restCollection(db, {
       collection: gatewayRoleDefinitions,
       path: '/api/gateway/v1/role_definitions/',
-      methods: ['list', 'retrieve'],
       filterLookups: contentTypeLookup,
+      create: (body, id) => ({
+        ...buildRoleDefinition({ id, name: String(body.name) }),
+        ...body,
+        id,
+        managed: false,
+      }),
     }),
 
     gateway.post('/api/gateway/v1/role_user_assignments/', async ({ request }) => {
