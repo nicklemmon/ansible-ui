@@ -85,8 +85,8 @@ export function buildRoleDefinition(
 
 interface AssignmentTarget {
   role: PlatformRbacRole;
-  /** A number, or a uuid for Hub objects. */
-  objectId: number | string;
+  /** A number, a uuid for Hub objects, or null for a system role. */
+  objectId: number | string | null;
   objectName: string;
 }
 
@@ -123,7 +123,7 @@ export function buildRoleTeamAssignment(
     created: mockDates.created,
     created_by: 1,
     content_type: target.role.content_type as GatewayRoleTeamAssignment['content_type'],
-    object_id: String(target.objectId),
+    object_id: (target.objectId === null ? null : String(target.objectId)) as string,
     role_definition: target.role.id,
     team: team.id,
   };
@@ -145,7 +145,7 @@ export function buildRoleUserAssignment(
     created: mockDates.created,
     created_by: 1,
     content_type: target.role.content_type as GatewayRoleUserAssignment['content_type'],
-    object_id: String(target.objectId),
+    object_id: (target.objectId === null ? null : String(target.objectId)) as string,
     role_definition: target.role.id,
     user: user.id,
   };

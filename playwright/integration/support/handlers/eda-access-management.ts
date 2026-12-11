@@ -4,6 +4,8 @@ import type { PlatformTeam } from '../../../../platform/interfaces/PlatformTeam'
 import type { PlatformUser } from '../../../../platform/interfaces/PlatformUser';
 import type { MockDb, MockRecord } from '../db';
 import {
+  buildAccessUser,
+  buildGatewayTeam,
   buildRoleTeamAssignment,
   buildRoleUserAssignment,
   type EdaRoleUserAccess,
@@ -73,7 +75,9 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
       gatewayRoleDefinitions,
       Number(body.role_definition)
     );
-    if (!role?.content_type) return badRequest({ role_definition: ['Invalid role definition.'] });
+    if (!role) return badRequest({ role_definition: ['Invalid role definition.'] });
+    // A system role (Platform Auditor) applies to no object.
+    if (!role.content_type) return { role, objectId: null, objectName: '' };
     // Hub objects have uuid ids; the rest are numbers.
     const id = String(body.object_id);
     const object =
@@ -129,17 +133,41 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     gateway.get('/api/gateway/v1/service-index/role-permissions/', () =>
       HttpResponse.json(emptyPage)
     ),
+    // Users are fully editable for the Platform user pages; the API never returns
+    // a password.
     ...restCollection(db, {
       collection: gatewayUsers,
       path: '/api/gateway/v1/users/',
-      methods: ['list', 'retrieve'],
+      create: (body, id) => {
+        const { password: _password, ...fields } = body;
+        return { ...buildAccessUser({ id }), ...fields, id };
+      },
       // The Manage roles pages look a user up by ansible id.
       filterLookups: { resource__ansible_id: 'summary_fields__resource__ansible_id' },
     }),
+    // Teams are fully editable for the Platform team pages; a new team's summary
+    // names its organization.
     ...restCollection(db, {
       collection: gatewayTeams,
       path: '/api/gateway/v1/teams/',
-      methods: ['list', 'retrieve'],
+      create: (body, id) => {
+        const organization = db.get<MockRecord & { name: string }>(
+          'gateway.organizations',
+          Number(body.organization)
+        );
+        const team = buildGatewayTeam({ id });
+        return {
+          ...team,
+          ...body,
+          id,
+          // The form sends the id as a string; the API stores a number.
+          organization: Number(body.organization),
+          summary_fields: {
+            ...team.summary_fields,
+            organization: { id: Number(body.organization), name: organization?.name ?? '' },
+          },
+        };
+      },
     }),
     ...restCollection(db, {
       collection: gatewayRoleDefinitions,
@@ -154,6 +182,9 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
       if (!user) return badRequest({ user: ['Invalid user.'] });
       const target = assignmentTarget(body);
       if (target instanceof Response) return target;
+      if (target.role.name === 'Platform Auditor') {
+        db.update<PlatformUser>(gatewayUsers, user.id, { is_platform_auditor: true });
+      }
       const assignment = db.insert(
         gatewayRoleUserAssignments,
         buildRoleUserAssignment(db.allocateId(), user, target)
@@ -196,6 +227,11 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     http.get('/api/controller/v2/role_user_access/:model_name/:pk/:ansible_id/', () =>
       HttpResponse.json(emptyPage)
     ),
+    // A user's organizations and authenticators, and the authenticator plugins,
+    // shown on the user pages; none in these tests.
+    http.get('/api/gateway/v1/users/:id/organizations/', () => HttpResponse.json(emptyPage)),
+    http.get('/api/gateway/v1/users/:id/authenticators/', () => HttpResponse.json(emptyPage)),
+    gateway.get('/api/gateway/v1/authenticator_plugins/', () => HttpResponse.json(emptyPage)),
     // The Hub User Access tabs read the gateway's list; one user's team roles stay empty.
     http.get('/api/gateway/v1/role_user_access/:model_name/:pk/:ansible_id/', () =>
       HttpResponse.json(emptyPage)
