@@ -42,10 +42,16 @@ imports, job execution, RBAC enforcement, or a `@tier1` nightly scenario.
 | Platform teams                                                    |                 6 |                6 | `tests/platform/teams.spec.ts`                                                                                                                                                                            | `@tier1`; live e2e specs stay for now. Create, edit from list and details, delete from list and details, bulk delete                                                                                                                                                                                                                                                               |
 | Platform users and user types                                     |                 5 |                5 | `tests/platform/users.spec.ts`                                                                                                                                                                            | `@tier1`; live e2e specs stay for now. Normal, administrator and auditor create; edit from list and details; delete from list and details; bulk delete                                                                                                                                                                                                                             |
 | Platform roles                                                    |                14 |               14 | `tests/platform/roles.spec.ts`                                                                                                                                                                            | `@tier1` and the rest; live e2e specs stay for now. Create (Namespace, Inventory), required fields, duplicate names on create and edit, edit from details and list, delete from details, list and bulk                                                                                                                                                                             |
+| Platform organizations (create/edit/delete, validation)           |                 5 |                5 | `tests/platform/organization-crud.spec.ts`                                                                                                                                                                | `@tier1` and the rest; live e2e specs stay for now. Create with policy enforcement, edit, delete from details, bulk delete, OPTIONS name pattern (list-row delete is in `organizations.spec.ts`)                                                                                                                                                                                   |
 
 Counts are live tests, including tests in a `describe` that is tagged `@not_mock` as a whole.
 
 Known gaps found while migrating:
+
+- **OPTIONS pattern descriptions:** the organization wizard strips `<` and `>`
+  from a field's `pattern_description`, so "must not contain <, >" shows as
+  "must not contain , ". The integration spec uses a description without angle
+  brackets.
 
 - **EDA decision environment edit, pull policy:** the edit form reads the pull
   policy choices from `actions.POST` of the detail OPTIONS, which a detail
