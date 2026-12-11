@@ -33,6 +33,7 @@ import { hubNamespaceHandlers } from './hub-namespaces';
 import { pulpTaskHandlers } from './hub-pulp';
 import { hubRemoteRegistryHandlers } from './hub-remote-registries';
 import { hubRemoteHandlers } from './hub-remotes';
+import { hubRepositoryHandlers } from './hub-repositories';
 
 /**
  * Default resource handlers backed by `MockDb`. Collections start empty, so
@@ -118,6 +119,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     ...hubNamespaceHandlers(db),
     ...hubRemoteHandlers(db),
     ...hubRemoteRegistryHandlers(db),
+    ...hubRepositoryHandlers(db),
     ...pulpTaskHandlers(),
     ...accessManagementHandlers(db),
     ...credentialTypeHandlers(db),
