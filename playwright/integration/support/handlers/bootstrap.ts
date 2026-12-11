@@ -110,7 +110,20 @@ export function bootstrapHandlers(db: MockDb): AnyHandler[] {
     // Automation hub
     hub.untyped.get('/api/galaxy/_ui/v1/me/', () => HttpResponse.json(currentUser() ?? {})),
     // The hub spec documents no response body for these, so they are untyped.
-    hub.untyped.get('/api/galaxy/_ui/v1/feature-flags/', () => HttpResponse.json({})),
+    // A standalone install's defaults: repositories and signature display on, no
+    // signing service or signature upload.
+    hub.untyped.get('/api/galaxy/_ui/v1/feature-flags/', () =>
+      HttpResponse.json({
+        display_repositories: true,
+        display_signatures: true,
+        can_upload_signatures: false,
+        require_upload_signatures: false,
+        collection_signing: false,
+        collection_auto_sign: false,
+        execution_environments: true,
+        container_signing: false,
+      })
+    ),
     hub.untyped.get('/api/galaxy/_ui/v1/settings/', () => HttpResponse.json({})),
 
     // Optional integrations, disabled by default

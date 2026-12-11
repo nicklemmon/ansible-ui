@@ -9249,8 +9249,7 @@ export interface components {
       artifact?: string;
       /** @description A list of the CollectionVersion content's authors. */
       readonly authors?: string[];
-      /** @description A JSON field with data about the contents. */
-      readonly contents?: Record<string, never>;
+      readonly contents?: Record<string, never>[];
       /** @description A dict declaring Collections that this collection requires to be installed for it to be usable. */
       readonly dependencies?: Record<string, never>;
       /** @description A short summary description of the collection. */
