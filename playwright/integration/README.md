@@ -207,6 +207,10 @@ Current specs (migration progress from the live suite is tracked in
   team roles, and removing a user role from the Manage roles page.
 - Hub namespaces: create with resources and links, edit, delete from details and
   in bulk, the CLI configuration URL, and the empty Collections tab.
+- Hub collection remotes: create and delete from a row, bulk delete, edit with
+  credentials and advanced options, an empty requirements file, and saving a
+  field that was typed into and cleared. Pulp operations that run as tasks
+  answer 202 and `/tasks/{id}/` reports them completed.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
