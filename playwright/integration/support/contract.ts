@@ -40,6 +40,8 @@ const undocumentedServicePaths = [
   // The User Access tab list (`ResourceUserAccess.tsx`).
   '/api/controller/v2/role_user_access/',
   '/api/eda/v1/credential-input-sources/',
+  // Container registry remotes (`RemoteRegistries.tsx`); galaxy_ng's `_ui/v1` views are not in the spec.
+  '/api/galaxy/_ui/v1/execution-environments/registries/',
   // External credential test actions (`useCredentialsTestModal`, `useCredentialSecretModal`).
   '/api/eda/v1/credential-types/{id}/test/',
   '/api/eda/v1/eda-credentials/{id}/test/',
