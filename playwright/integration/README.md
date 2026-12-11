@@ -211,6 +211,9 @@ Current specs (migration progress from the live suite is tracked in
   credentials and advanced options, an empty requirements file, and saving a
   field that was typed into and cleared. Pulp operations that run as tasks
   answer 202 and `/tasks/{id}/` reports them completed.
+- Hub remote registries: card, list and table views with bulk delete, sync
+  status, indexing (offered only for registry.redhat.io), create, delete and
+  edit.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
@@ -314,6 +317,8 @@ Current patches:
   returns a list of strings.
 - **Hub:** the namespace serializers describe `groups` as a string; the API
   returns a list of groups with their object roles (`HubNamespace.tsx`).
+- **Hub:** galaxy_ng's `_ui/v1/execution-environments/registries/` views are
+  not in the spec, so that path is listed in `contract.ts`.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
