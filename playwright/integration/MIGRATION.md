@@ -15,5 +15,6 @@ imports, job execution, RBAC enforcement, or a `@tier1` nightly scenario.
 | EDA credentials           |                21 |                6 | `tests/eda/credentials.spec.ts`, `tests/eda/credential-linking.spec.ts` | Create smoke; delete blocked by an event stream; one-per-type rule (Basic Analytics); credential requirements for activations, projects, and DEs (3) |
 | EDA credential types      |                 7 |                3 | `tests/eda/credential-types.spec.ts`                                    | Invalid input configuration rejected by the API (schema validation); OPTIONS validation (`@tier1`, 2)                                                |
 | EDA decision environments |                 6 |                1 | `tests/eda/decision-environments.spec.ts`                               | Create with pull policy (smoke for `pull_policy`, which the committed EDA spec does not document)                                                    |
+| EDA event streams         |                 8 |                2 | `tests/eda/event-streams.spec.ts`                                       | Create smoke (API derives stream type and URL); activation source mapping to an event stream                                                         |
 
 Counts are live tests, including tests in a `describe` that is tagged `@not_mock` as a whole.
