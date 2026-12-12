@@ -179,6 +179,11 @@ Current specs (migration progress from the live suite is tracked in
 - Platform OAuth applications: create, details, edit and delete. The form reads
   its algorithm, grant type and client type choices from `OPTIONS applications/`,
   which specs supply with `applicationOptionsHandler`.
+- Platform organization members: the Users, Administrators and Teams tabs.
+  Membership is a `shared.organization` role assignment; administrators hold
+  `Organization Admin`. Assignments accept `team_ansible_id` and
+  `object_ansible_id`, and assigning a role that is already held returns the
+  existing assignment, as the gateway does.
 - Controller templates (list, delete); inventories (list, details, create with
   all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
   edit, delete) and constructed inventories (create, delete, input inventory
