@@ -35,7 +35,8 @@ export default defineConfig({
     : [['list'], ['html', { outputFolder: 'integration-report', open: 'never' }]],
   use: {
     baseURL,
-    trace: 'retain-on-failure',
+    // Traces cost about a third of the run time; CI keeps them for failures.
+    trace: isCI ? 'retain-on-failure' : 'off',
     screenshot: 'only-on-failure',
     // Deterministic rendering of relative dates and locale-dependent text.
     locale: 'en-US',
