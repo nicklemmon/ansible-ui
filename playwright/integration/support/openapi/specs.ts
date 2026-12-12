@@ -1015,8 +1015,42 @@ function fixHubImportDetail(document: OpenApiDocument) {
   properties.error.nullable = true;
 }
 
+/**
+ * Signing a collection runs as a Pulp task: Galaxy answers 202 with
+ * `{ task }`, which `hubAPIPost` waits on. The spec documents only a 200
+ * with no body. The patch throws once the spec documents the 202.
+ */
+function addHubSigningTaskResponses(document: OpenApiDocument) {
+  const signingPaths = Object.keys(document.paths ?? {}).filter((specPath) =>
+    specPath.startsWith('/api/galaxy/_ui/v1/collection_signing/')
+  );
+  if (!signingPaths.length) throw new Error('Hub spec has no collection_signing paths to patch');
+  for (const specPath of signingPaths) {
+    const post = document.paths[specPath]?.post as
+      | { responses?: Record<string, unknown> }
+      | undefined;
+    if (!post?.responses) throw new Error(`Hub spec has no POST ${specPath} to patch`);
+    if ('202' in post.responses) {
+      throw new Error(`Hub spec already documents 202 for POST ${specPath}; remove the patch`);
+    }
+    post.responses['202'] = {
+      description: 'The signing task.',
+      content: {
+        'application/json': {
+          schema: {
+            type: 'object',
+            required: ['task'],
+            properties: { task: { type: 'string' } },
+          },
+        },
+      },
+    };
+  }
+}
+
 function patchHubContracts(document: OpenApiDocument) {
   fixHubNamespaceGroups(document);
   fixHubCollectionSearch(document);
   fixHubImportDetail(document);
+  addHubSigningTaskResponses(document);
 }

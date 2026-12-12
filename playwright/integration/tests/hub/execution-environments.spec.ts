@@ -6,6 +6,7 @@ import {
 } from '../../support/factories/hub-execution-environments';
 import { buildHubRemoteRegistry } from '../../support/factories/hub-remote-registries';
 import { expect, test } from '../../support/fixtures';
+import { hubSigningHandler } from '../../support/handlers/hub-collections';
 import { hubExecutionEnvironmentCollections } from '../../support/handlers/hub-execution-environments';
 import { hubRemoteRegistryCollections } from '../../support/handlers/hub-remote-registries';
 
@@ -130,5 +131,34 @@ test.describe('Hub execution environments', () => {
     await page.goto(`${listUrl}/awx-ee`);
     await page.getByTestId('execution-environment-activity-tab').click();
     await expect(page.getByText('No activities yet')).toBeVisible();
+  });
+});
+
+test.describe('Hub execution environment signing', () => {
+  test.use({ handlers: [hubSigningHandler] });
+
+  test('should sign a synced execution environment', async ({ page, mockDb }) => {
+    const synced = {
+      ...awxEe,
+      pulp: {
+        ...awxEe.pulp,
+        repository: {
+          ...awxEe.pulp.repository,
+          remote: { ...awxEe.pulp.repository.remote, last_sync_task: { state: 'completed' } },
+        },
+      },
+    };
+    seed(mockDb, [synced]);
+    await page.goto(`${listUrl}/awx-ee/details`);
+    await expect(page.getByText('Unsigned')).toBeVisible();
+    await page.getByTestId('actions-dropdown').click();
+    await page.getByRole('menuitem', { name: 'Sign execution environment' }).click();
+    const modal = page.getByRole('dialog', { name: 'Sign environments' });
+    await modal.getByTestId('confirm').check();
+    await modal.getByRole('button', { name: 'Sign execution environments' }).click();
+    await expect(modal).toBeHidden();
+    expect(stored(mockDb, 'awx-ee')?.pulp.repository.sign_state).toBe('signed');
+    await page.getByTestId('refresh').click();
+    await expect(page.getByText('Signed', { exact: true })).toBeVisible();
   });
 });

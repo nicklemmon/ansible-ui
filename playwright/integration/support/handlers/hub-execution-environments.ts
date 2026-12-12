@@ -9,6 +9,16 @@ import { mockDates } from '../factories';
 import { hubPage } from './hub-namespaces';
 import { acceptedTask } from './hub-pulp';
 
+/** The container signing service that `hubSigningHandler` names in the Hub settings. */
+const containerSigningService = {
+  pulp_href: '/api/galaxy/pulp/api/v3/signing-services/00000000-0000-4000-8000-0000000000c1/',
+  pulp_created: mockDates.created,
+  name: 'container-default',
+  pubkey_fingerprint: 'A1B2C3D4E5F60718293A4B5C6D7E8F9012345678',
+  public_key: '-----BEGIN PGP PUBLIC KEY BLOCK-----',
+  script: '/var/lib/pulp/scripts/container_sign.sh',
+};
+
 export const hubExecutionEnvironmentCollections = {
   hubExecutionEnvironments: 'hub.execution_environments',
   hubEeImages: 'hub.ee_images',
@@ -30,6 +40,20 @@ export function hubExecutionEnvironmentHandlers(db: MockDb): AnyHandler[] {
   const summary = ({ readme: _readme, ...ee }: HubExecutionEnvironment) => ee;
 
   return [
+    http.get('/api/galaxy/pulp/api/v3/signing-services/', ({ request }) => {
+      const name = new URL(request.url).searchParams.get('name');
+      const results = [containerSigningService].filter((svc) => !name || svc.name === name);
+      return HttpResponse.json({ count: results.length, next: null, previous: null, results });
+    }),
+    // Signing applies before the task completes.
+    http.post('/api/galaxy/pulp/api/v3/repositories/container/:type/:id/sign/', ({ params }) => {
+      const ee = all().find((item) => item.pulp.repository.id === params.id);
+      if (!ee) return notFound();
+      db.update(hubExecutionEnvironments, ee.id, {
+        pulp: { ...ee.pulp, repository: { ...ee.pulp.repository, sign_state: 'signed' } },
+      } as Partial<HubExecutionEnvironment>);
+      return acceptedTask();
+    }),
     http.get(eePath, ({ request }) =>
       HttpResponse.json(hubPage(db, all().map(summary), new URL(request.url)))
     ),
