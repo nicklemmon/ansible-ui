@@ -202,6 +202,8 @@ const systemSettings = {
   SOCIAL_AUTH_SAML_SUPPORT_CONTACT: {},
   SOCIAL_AUTH_SAML_TECHNICAL_CONTACT: {},
   STDOUT_MAX_BYTES_DISPLAY: 1048576,
+  // Shows subscription compliance (`SubscriptionDetails.tsx`).
+  SUBSCRIPTION_USAGE_MODEL: 'unique_managed_hosts',
   TOWER_URL_BASE: 'https://controller.example.com',
   UI_LIVE_UPDATES_ENABLED: true,
 };
