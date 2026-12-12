@@ -29,18 +29,38 @@ const unvalidatedExact = ['/api/'];
 
 /**
  * Endpoints the API serves but a committed service spec does not document.
- * They are checked only after the spec has no match, and building the contract
- * fails if an entry overlaps a documented path, so an entry can never switch
- * off validation the spec provides.
+ * Each entry is a path prefix; `{param}` matches one path segment. They are
+ * checked only after the spec has no match, and building the contract fails if
+ * an entry overlaps a documented path, so an entry can never switch off
+ * validation the spec provides.
  */
-const undocumentedServicePaths = ['/api/eda/v1/credential-input-sources/'];
+const undocumentedServicePaths = [
+  '/api/eda/v1/credential-input-sources/',
+  // External credential test actions (`useCredentialsTestModal`, `useCredentialSecretModal`).
+  '/api/eda/v1/credential-types/{id}/test/',
+  '/api/eda/v1/eda-credentials/{id}/test/',
+];
+
+const undocumentedServiceMatchers = undocumentedServicePaths.map(
+  (prefix) =>
+    new RegExp(
+      `^${prefix
+        .split(/\{[^}]+\}/)
+        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('[^/]+')}`
+    )
+);
+
+function isUndocumentedServicePath(pathname: string) {
+  return undocumentedServiceMatchers.some((matcher) => matcher.test(pathname));
+}
 
 /** Whether responses for this path are mocked without contract validation. */
 export function isUnvalidatedPath(pathname: string) {
   return (
     unvalidatedExact.includes(pathname) ||
     unvalidatedPrefixes.some((prefix) => pathname.startsWith(prefix)) ||
-    undocumentedServicePaths.some((prefix) => pathname.startsWith(prefix))
+    isUndocumentedServicePath(pathname)
   );
 }
 
@@ -94,13 +114,14 @@ async function buildContract(service: OpenApiService): Promise<ServiceContract> 
   // AWX and EDA return relative pagination links such as `/api/eda/v1/x/?page=2`.
   ajv.addFormat('uri', true);
   ajv.addSchema(toJsonSchemaNullable(structuredClone(document)) as AnySchema, service);
-  for (const prefix of undocumentedServicePaths) {
-    const documented = Object.keys(document.paths).find((specPath) => specPath.startsWith(prefix));
-    if (documented) {
-      throw new Error(
-        `${documented} is now in the ${service} spec; remove ${prefix} from undocumentedServicePaths`
-      );
-    }
+  // Spec templates such as `/x/{id}/test/` are checked with their params as plain segments.
+  const documented = Object.keys(document.paths).find((specPath) =>
+    isUndocumentedServicePath(specPath.replace(/\{[^}]+\}/g, '0'))
+  );
+  if (documented) {
+    throw new Error(
+      `${documented} is now in the ${service} spec; remove it from undocumentedServicePaths`
+    );
   }
   return { document, matchers, ajv, validators: new Map() };
 }
@@ -152,7 +173,7 @@ export async function validateMockedResponse(
   const contract = await getContract(service);
   const matcher = contract.matchers.find((m) => m.regex.test(url.pathname));
   if (!matcher) {
-    return undocumentedServicePaths.some((prefix) => url.pathname.startsWith(prefix))
+    return isUndocumentedServicePath(url.pathname)
       ? undefined
       : fail(`Endpoint is not documented in the ${service} OpenAPI spec.`);
   }
