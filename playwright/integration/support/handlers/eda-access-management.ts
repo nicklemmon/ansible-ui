@@ -45,6 +45,7 @@ const objectCollections: Record<string, string> = {
   'galaxy.ansiblerepository': 'hub.repositories',
   'galaxy.collectionremote': 'hub.collection_remotes',
   'galaxy.namespace': 'hub.namespaces',
+  'shared.organization': 'gateway.organizations',
   'shared.team': 'gateway.teams',
 };
 
@@ -88,6 +89,12 @@ const badRequest = (errors: Record<string, string[]>) => HttpResponse.json(error
  */
 export function accessManagementHandlers(db: MockDb): AnyHandler[] {
   /** Resolves the role and object an assignment POST names, or the API's 400 response. */
+  /** A gateway record by its `summary_fields.resource.ansible_id`. */
+  const byAnsibleId = <T extends MockRecord>(collection: string, ansibleId: string) =>
+    db
+      .all<T & { summary_fields?: { resource?: { ansible_id?: string } } }>(collection)
+      .find((record) => record.summary_fields?.resource?.ansible_id === ansibleId);
+
   const assignmentTarget = (body: Record<string, unknown>) => {
     const role = db.get<PlatformRbacRole & MockRecord>(
       gatewayRoleDefinitions,
@@ -96,26 +103,30 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     if (!role) return badRequest({ role_definition: ['Invalid role definition.'] });
     // A system role (Platform Auditor) applies to no object.
     if (!role.content_type) return { role, objectId: null, objectName: '' };
-    // Hub objects have uuid ids; the rest are numbers.
+    // Hub objects have uuid ids; the rest are numbers. Gateway objects may be
+    // given by `object_ansible_id` instead.
     const id = String(body.object_id);
+    const collection = objectCollections[role.content_type] ?? '';
     const object =
       role.content_type === 'galaxy.containernamespace'
         ? containerNamespace(db, id)
-        : db.get<MockRecord & { name: string }>(objectCollections[role.content_type] ?? '', id);
+        : body.object_ansible_id
+          ? byAnsibleId<MockRecord & { name: string }>(collection, String(body.object_ansible_id))
+          : db.get<MockRecord & { name: string }>(collection, id);
     if (!object) return badRequest({ object_id: ['Object does not exist.'] });
     return { role, objectId: object.id, objectName: object.name };
   };
 
-  const teamAssignments = (roleName: string) =>
+  const teamAssignments = (roleName: string, contentType = 'shared.team') =>
     db
       .all<GatewayRoleUserAssignment>(gatewayRoleUserAssignments)
       .filter(
         (assignment) =>
-          assignment.content_type === 'shared.team' &&
+          assignment.content_type === contentType &&
           (assignment.summary_fields.role_definition as { name: string }).name === roleName
       );
-  const teamMembers = (teamId: string, roleName: string) => {
-    const userIds = teamAssignments(roleName)
+  const teamMembers = (teamId: string, roleName: string, contentType = 'shared.team') => {
+    const userIds = teamAssignments(roleName, contentType)
       .filter((assignment) => assignment.object_id === teamId)
       .map((assignment) => assignment.user);
     return db.all<PlatformUser>(gatewayUsers).filter((user) => userIds.includes(user.id));
@@ -244,6 +255,17 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
       if (target.role.name === 'Platform Auditor') {
         db.update<PlatformUser>(gatewayUsers, user.id, { is_platform_auditor: true });
       }
+      // Assigning a role the user already holds returns the existing assignment.
+      const candidate = buildRoleUserAssignment(0, user, target);
+      const existing = db
+        .all<GatewayRoleUserAssignment>(gatewayRoleUserAssignments)
+        .find(
+          (assignment) =>
+            assignment.user === candidate.user &&
+            assignment.role_definition === candidate.role_definition &&
+            assignment.object_id === candidate.object_id
+        );
+      if (existing) return HttpResponse.json(existing, { status: 201 });
       const assignment = db.insert(
         gatewayRoleUserAssignments,
         buildRoleUserAssignment(db.allocateId(), user, target)
@@ -259,10 +281,23 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
 
     gateway.post('/api/gateway/v1/role_team_assignments/', async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
-      const team = db.get<PlatformTeam>(gatewayTeams, Number(body.team));
+      const team = body.team_ansible_id
+        ? byAnsibleId<PlatformTeam & MockRecord>(gatewayTeams, String(body.team_ansible_id))
+        : db.get<PlatformTeam>(gatewayTeams, Number(body.team));
       if (!team) return badRequest({ team: ['Invalid team.'] });
       const target = assignmentTarget(body);
       if (target instanceof Response) return target;
+      // Assigning a role the team already holds returns the existing assignment.
+      const candidate = buildRoleTeamAssignment(0, team, target);
+      const existing = db
+        .all<typeof candidate & { id: number }>(gatewayRoleTeamAssignments)
+        .find(
+          (assignment) =>
+            assignment.team === candidate.team &&
+            assignment.role_definition === candidate.role_definition &&
+            assignment.object_id === candidate.object_id
+        );
+      if (existing) return HttpResponse.json(existing, { status: 201 });
       const assignment = db.insert(
         gatewayRoleTeamAssignments,
         buildRoleTeamAssignment(db.allocateId(), team, target)
@@ -295,6 +330,15 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     http.get('/api/gateway/v1/teams/:id/admins/', ({ params, request }) =>
       HttpResponse.json(
         db.paginate(teamMembers(String(params.id), 'Team Admin'), new URL(request.url))
+      )
+    ),
+    // Organization administrators hold `Organization Admin` on the organization.
+    http.get('/api/gateway/v1/organizations/:id/admins/', ({ params, request }) =>
+      HttpResponse.json(
+        db.paginate(
+          teamMembers(String(params.id), 'Organization Admin', 'shared.organization'),
+          new URL(request.url)
+        )
       )
     ),
     http.get('/api/gateway/v1/users/:id/teams/', ({ params, request }) => {
