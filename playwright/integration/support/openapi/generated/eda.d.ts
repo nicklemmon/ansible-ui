@@ -1538,6 +1538,8 @@ export interface components {
       readonly modified_at: string;
       name: string;
       readonly organization_id: number | null;
+      /** @enum {string} */
+      pull_policy?: 'always' | 'missing' | 'never';
     };
     /** @description Serializer for creating the DecisionEnvironment. */
     DecisionEnvironmentCreate: {
@@ -1546,6 +1548,8 @@ export interface components {
       image_url: string;
       name: string;
       organization_id?: number | null;
+      /** @enum {string} */
+      pull_policy?: 'always' | 'missing' | 'never';
     };
     /** @description Serializer for reading the DecisionEnvironment with embedded objects. */
     DecisionEnvironmentRead: {
@@ -1559,6 +1563,8 @@ export interface components {
       readonly modified_at: string;
       name: string;
       organization: components['schemas']['OrganizationRef'];
+      /** @enum {string} */
+      pull_policy?: 'always' | 'missing' | 'never';
     };
     /** @description Serializer for DecisionEnvironment reference. */
     DecisionEnvironmentRef: {
@@ -2162,6 +2168,8 @@ export interface components {
       image_url?: string;
       name?: string;
       organization_id?: number | null;
+      /** @enum {string} */
+      pull_policy?: 'always' | 'missing' | 'never';
     };
     PatchedEdaCredentialCreate: {
       credential_type_id?: number | null;
