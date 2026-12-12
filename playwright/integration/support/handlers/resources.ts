@@ -23,6 +23,7 @@ import { schedulesNotifiersHandlers } from './controller-schedules-notifiers';
 import { hostsGroupsHandlers } from './controller-hosts-groups';
 import { administrationHandlers } from './controller-administration';
 import { oauthApplicationHandlers } from './platform-oauth-applications';
+import { authenticatorHandlers } from './platform-authenticators';
 import { infrastructureHandlers } from './controller-infrastructure';
 import { inventoryHandlers } from './controller-inventories';
 import { accessManagementHandlers } from './eda-access-management';
@@ -187,6 +188,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     ...pulpTaskHandlers(),
     ...accessManagementHandlers(db),
     ...oauthApplicationHandlers(db),
+    ...authenticatorHandlers(db),
     ...credentialTypeHandlers(db),
     ...decisionEnvironmentHandlers(db),
     ...eventStreamHandlers(db),

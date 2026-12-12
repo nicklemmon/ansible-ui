@@ -354,7 +354,6 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     // shown on the user pages; none in these tests.
     http.get('/api/gateway/v1/users/:id/organizations/', () => HttpResponse.json(emptyPage)),
     http.get('/api/gateway/v1/users/:id/authenticators/', () => HttpResponse.json(emptyPage)),
-    gateway.get('/api/gateway/v1/authenticator_plugins/', () => HttpResponse.json(emptyPage)),
     // The Hub User Access tabs read the gateway's list; one user's team roles stay empty.
     http.get('/api/gateway/v1/role_user_access/:model_name/:pk/:ansible_id/', () =>
       HttpResponse.json(emptyPage)
