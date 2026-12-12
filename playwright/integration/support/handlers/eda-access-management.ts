@@ -10,6 +10,7 @@ import {
   buildRoleTeamAssignment,
   buildRoleUserAssignment,
   type EdaRoleUserAccess,
+  type GatewayRoleTeamAssignment,
   type GatewayRoleUserAssignment,
 } from '../factories/eda-access-management';
 import { eda, gateway, restCollection } from '../http';
@@ -132,6 +133,22 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     return db.all<PlatformUser>(gatewayUsers).filter((user) => userIds.includes(user.id));
   };
 
+  const roleUserAccessRow = (
+    prefix: string,
+    params: { model_name: string; pk: string },
+    user: PlatformUser
+  ) => ({
+    id: user.id,
+    url: user.url,
+    related: {
+      details: `${prefix}/role_user_access/${params.model_name}/${params.pk}/${user.summary_fields.resource.ansible_id}/`,
+    },
+    username: user.username,
+    first_name: user.first_name ?? '',
+    last_name: user.last_name ?? '',
+    is_superuser: !!user.is_superuser,
+  });
+
   const roleUserAccess = (
     prefix: string,
     params: { model_name: string; pk: string }
@@ -147,15 +164,7 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     const users: EdaRoleUserAccess[] = db
       .all<PlatformUser>(gatewayUsers)
       .map((user) => ({
-        id: user.id,
-        url: user.url,
-        related: {
-          details: `${prefix}/role_user_access/${params.model_name}/${params.pk}/${user.summary_fields.resource.ansible_id}/`,
-        },
-        username: user.username,
-        first_name: user.first_name ?? '',
-        last_name: user.last_name ?? '',
-        is_superuser: !!user.is_superuser,
+        ...roleUserAccessRow(prefix, params, user),
         object_role_assignments: assignments
           .filter((assignment) => assignment.user === user.id)
           .map((assignment) => ({
@@ -169,6 +178,58 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
       }))
       .filter((user) => user.is_superuser || user.object_role_assignments.length > 0);
     return users;
+  };
+
+  /**
+   * Adds an `indirect` Team Member assignment for each user who belongs to a team
+   * holding a role on the object; the access tables show it as inherited access.
+   */
+  const withInheritedAccess = (
+    prefix: string,
+    params: { model_name: string; pk: string }
+  ): EdaRoleUserAccess[] => {
+    const direct = roleUserAccess(prefix, params);
+    const teamIds = db
+      .all<GatewayRoleTeamAssignment>(gatewayRoleTeamAssignments)
+      .filter(
+        (assignment) =>
+          assignment.content_type === params.model_name && assignment.object_id === params.pk
+      )
+      .map((assignment) => String(assignment.team));
+    const memberships = teamAssignments('Team Member').filter((assignment) =>
+      teamIds.includes(String(assignment.object_id))
+    );
+    if (!memberships.length) return direct;
+    const inherited = (userId: number) =>
+      memberships
+        .filter((assignment) => assignment.user === userId)
+        .slice(0, 1)
+        .map((assignment) => ({
+          id: assignment.id,
+          type: 'indirect',
+          role_definition: {
+            ...(assignment.summary_fields.role_definition as { id: number; name: string }),
+            url: db.get<PlatformRbacRole & MockRecord>(
+              gatewayRoleDefinitions,
+              assignment.role_definition
+            )?.url,
+          },
+        }));
+    const listed = new Set(direct.map((user) => user.id));
+    const extra = db
+      .all<PlatformUser>(gatewayUsers)
+      .filter((user) => !listed.has(user.id) && inherited(user.id).length)
+      .map((user) => ({
+        ...roleUserAccessRow(prefix, params, user),
+        object_role_assignments: inherited(user.id),
+      }));
+    return [
+      ...direct.map((user) => ({
+        ...user,
+        object_role_assignments: [...user.object_role_assignments, ...inherited(user.id)],
+      })),
+      ...extra,
+    ] as EdaRoleUserAccess[];
   };
 
   return [
@@ -314,7 +375,9 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     // Superusers, and users with a direct role on one object, each with the
     // roles they hold on it.
     eda.get('/api/eda/v1/role_user_access/{model_name}/{pk}/', ({ params, request, response }) =>
-      response(200).json(db.paginate(roleUserAccess('/api/eda/v1', params), new URL(request.url)))
+      response(200).json(
+        db.paginate(withInheritedAccess('/api/eda/v1', params), new URL(request.url))
+      )
     ),
     // One user's roles on an object through their teams, shown on the Manage
     // roles pages; no test gives a user team roles.
@@ -361,7 +424,7 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     http.get('/api/gateway/v1/role_user_access/:model_name/:pk/', ({ params, request }) =>
       HttpResponse.json(
         db.paginate(
-          roleUserAccess('/api/gateway/v1', {
+          withInheritedAccess('/api/gateway/v1', {
             model_name: String(params.model_name),
             pk: String(params.pk),
           }),
@@ -373,7 +436,7 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     http.get('/api/controller/v2/role_user_access/:model_name/:pk/', ({ params, request }) =>
       HttpResponse.json(
         db.paginate(
-          roleUserAccess('/api/controller/v2', {
+          withInheritedAccess('/api/controller/v2', {
             model_name: String(params.model_name),
             pk: String(params.pk),
           }),
