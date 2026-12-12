@@ -42,7 +42,12 @@ export default defineConfig({
     locale: 'en-US',
     timezoneId: 'UTC',
   },
-  projects: [{ name: 'integration chromium', use: { ...devices['Desktop Chrome'] } }],
+  // CI runs each project as its own job; run-msw-tests.sh runs Chromium unless
+  // --project picks another.
+  projects: [
+    { name: 'integration chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'integration webkit', use: { ...devices['Desktop Safari'] } },
+  ],
   webServer: {
     command: `node ../node_modules/vite/bin/vite.js preview --port ${port} --strictPort`,
     cwd: path.resolve(import.meta.dirname, '../platform'),

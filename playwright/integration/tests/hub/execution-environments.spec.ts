@@ -89,11 +89,18 @@ test.describe('Hub execution environments', () => {
     expect(stored(mockDb, 'awx-ee')?.readme).toBe('# Edited Heading 1\n**bold text**');
   });
 
-  test('should list images with their tags, layers, and size', async ({ page, mockDb }) => {
+  test('should list images with their tags, layers, and size', async ({
+    page,
+    mockDb,
+    browserName,
+  }) => {
     seed(mockDb);
     const image = buildHubEeImage({ repository: 'awx-ee', tags: ['latest', '24.0.0'] });
     mockDb.seed(hubEeImages, [image]);
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    // Only Chromium lets a test grant clipboard access.
+    if (browserName === 'chromium') {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    }
     await page.goto(`${listUrl}/awx-ee`);
     await page.getByTestId('execution-environment-images-tab').click();
 

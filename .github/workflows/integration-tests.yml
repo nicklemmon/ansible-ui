@@ -1,6 +1,6 @@
 name: Integration tests
 
-# Playwright integration tests: the platform UI build in Chromium with every API
+# Playwright integration tests: the platform UI build in Chromium and WebKit with every API
 # response mocked by MSW and validated against the OpenAPI contracts. No AAP
 # backend is needed, so this runs on every PR. See playwright/integration/README.md.
 #
@@ -30,7 +30,12 @@ permissions:
 
 jobs:
   integration:
-    name: Integration tests (MSW)
+    # Chromium keeps the original check name; WebKit runs as a separate check.
+    name: Integration tests (MSW)${{ matrix.browser == 'webkit' && ' (WebKit)' || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     # Pinned: Playwright 1.57 cannot install browsers on newer images (ubuntu-latest
     # is 26.04), and a fixed image keeps the cached browser's system libraries valid.
     runs-on: ubuntu-24.04
@@ -79,9 +84,9 @@ jobs:
         if: steps.dist.outputs.cache-hit != 'true'
         run: npm run -w @ansible/playwright integration:build
 
-      # Only the Chromium headless shell is needed. The runner image ships
-      # Google Chrome, so its system libraries are already installed when the
-      # browser comes from the cache.
+      # Chromium needs only its headless shell. The runner image ships Google
+      # Chrome, so its system libraries are already installed when the browser
+      # comes from the cache. WebKit's system libraries are installed every run.
       - name: Read Playwright version
         id: pw
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -89,18 +94,21 @@ jobs:
         id: browsers
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ steps.pw.outputs.version }}-chromium-headless-shell
+          key: playwright-ubuntu-24.04-${{ steps.pw.outputs.version }}-${{ matrix.browser == 'webkit' && 'webkit' || 'chromium-headless-shell' }}
       - name: Install Chromium headless shell
-        if: steps.browsers.outputs.cache-hit != 'true'
+        if: matrix.browser == 'chromium' && steps.browsers.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps --only-shell chromium
+      - name: Install WebKit
+        if: matrix.browser == 'webkit'
+        run: npx playwright install --with-deps webkit
 
       - name: Run integration tests
-        run: npm run -w @ansible/playwright integration
+        run: npm run -w @ansible/playwright integration -- --project="integration ${{ matrix.browser }}"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
-          name: integration-report
+          name: integration-report-${{ matrix.browser }}
           path: |
             playwright/integration-report
             playwright/test-results

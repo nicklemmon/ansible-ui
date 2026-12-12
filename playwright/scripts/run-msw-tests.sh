@@ -14,5 +14,11 @@ if [[ -d "$nvm_node" ]]; then
   [[ -n "$match" ]] && export PATH="$nvm_node/$match/bin:$PATH"
 fi
 
+# Run Chromium only unless a project is chosen, e.g. --project="integration webkit".
+project_args=(--project="integration chromium")
+for arg in "$@"; do
+  [[ "$arg" == --project* ]] && project_args=()
+done
+
 cd "$repo_root/playwright"
-exec node ../node_modules/@playwright/test/cli.js test -c playwright.integration.config.ts "$@"
+exec node ../node_modules/@playwright/test/cli.js test -c playwright.integration.config.ts ${project_args[@]+"${project_args[@]}"} "$@"
