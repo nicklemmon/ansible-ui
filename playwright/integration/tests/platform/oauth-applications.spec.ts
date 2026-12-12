@@ -21,6 +21,13 @@ function seed(mockDb: MockDb, applications: GatewayApplication[] = []) {
 
 test.use({ handlers: [applicationOptionsHandler] });
 
+// Details pages refresh after a save; deduping would serve the old application.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as Record<string, unknown>).__SWR_DEDUPING_INTERVAL__ = 0;
+  });
+});
+
 test.describe('Platform OAuth applications', () => {
   test('should create an OAuth application with all fields', async ({ page, mockDb }) => {
     seed(mockDb);
@@ -80,11 +87,15 @@ test.describe('Platform OAuth applications', () => {
     await page.goto('/access/applications/1/details');
     await page.getByRole('button', { name: 'Edit OAuth application', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Edit Portal' })).toBeVisible();
+    // Open the menu only after the form has loaded the application; a reset closes it.
+    await expect(page.getByPlaceholder('Enter OAuth application name')).toHaveValue('Portal');
     await page.getByText('No OIDC support').click();
-    await page.getByText('HMAC with SHA-2 256').click();
+    await page.getByRole('option', { name: 'HMAC with SHA-2 256' }).click();
     await page.getByRole('button', { name: /save oauth application/i }).click();
+    await expect
+      .poll(() => mockDb.get<GatewayApplication>(gatewayApplications, 1)?.algorithm)
+      .toBe('HS256');
     await expect(page.getByText('HMAC with SHA-2 256')).toBeVisible();
-    expect(mockDb.get<GatewayApplication>(gatewayApplications, 1)?.algorithm).toBe('HS256');
   });
 
   test('should delete an OAuth application from details', async ({ page, mockDb }) => {
