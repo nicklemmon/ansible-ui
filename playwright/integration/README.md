@@ -174,6 +174,8 @@ Current specs (migration progress from the live suite is tracked in
   Membership is a `Team Member` or `Team Admin` role assignment on the team;
   `teams/{id}/users/`, `teams/{id}/admins/` and `users/{id}/teams/` are
   derived from those assignments.
+- Platform role assignment: the Assign roles wizard on team and user Roles tabs,
+  for a credential role (resource step) and a system role (no resource step).
 - Controller templates (list, delete); inventories (list, details, create with
   all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
   edit, delete) and constructed inventories (create, delete, input inventory
