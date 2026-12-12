@@ -108,4 +108,33 @@ test.describe('Platform team role inheritance', () => {
     );
     await checkAccess(page, '/execution/projects/1/details', 'Web project', 'Project Admin');
   });
+
+  test('should link to the organization from the inherited access dialog', async ({
+    page,
+    mockDb,
+  }) => {
+    seed(mockDb);
+    await page.goto('/access/teams/1/users');
+    await page.getByRole('button', { name: 'Assign users', exact: true }).click();
+    const picker = page.getByRole('dialog');
+    await picker.getByRole('row').filter({ hasText: 'alice' }).getByRole('checkbox').check();
+    await picker.getByRole('button', { name: 'Assign users', exact: true }).click();
+    await expect(picker).toBeHidden();
+
+    await page.goto('/execution/projects/1/details');
+    await page.getByRole('tab', { name: 'User Access' }).click();
+    await page
+      .getByRole('row', { name: /alice/ })
+      .getByRole('button', { name: 'Manage roles' })
+      .click();
+    await expect(page.getByRole('heading', { name: 'Manage roles directly' })).toContainText(
+      'Manage roles directly assigned to alice for Web project'
+    );
+    await page.getByRole('button', { name: 'View indirectly assigned roles' }).click();
+    const modal = page.getByRole('dialog');
+    await expect(modal.getByRole('row', { name: /Project Admin/ })).toContainText('Operators');
+    await modal.getByRole('button', { name: 'Close' }).first().click();
+    await page.getByRole('link', { name: 'Default' }).click();
+    await expect(page.getByRole('heading', { name: 'Default' })).toBeVisible();
+  });
 });
