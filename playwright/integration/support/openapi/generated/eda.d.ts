@@ -1268,6 +1268,7 @@ export interface components {
       readonly organization_id: number | null;
       readonly project_id: number | null;
       restart_count?: number;
+      restart_on_project_update?: boolean;
       restart_policy?: components['schemas']['RestartPolicyEnum'];
       readonly rulebook_id: number | null;
       /** @description Name of the referenced rulebook */
@@ -1305,6 +1306,7 @@ export interface components {
       organization: components['schemas']['OrganizationRef'];
       project?: components['schemas']['ProjectRef'] | null;
       restart_count?: number;
+      restart_on_project_update?: boolean;
       restart_policy?: components['schemas']['RestartPolicyEnum'];
       /** Format: date-time */
       restarted_at?: string | null;
@@ -2382,7 +2384,9 @@ export interface components {
       scm_branch?: string;
       scm_refspec?: string;
       readonly scm_type: components['schemas']['ScmTypeEnum'];
+      scm_update_cache_timeout?: number;
       readonly signature_validation_credential_id: number | null;
+      update_revision_on_launch?: boolean;
       readonly url: string;
       verify_ssl?: boolean;
     };
@@ -2410,6 +2414,8 @@ export interface components {
       readonly import_error: string | null;
       readonly import_state: components['schemas']['ImportStateEnum'];
       /** Format: date-time */
+      readonly last_synced_at?: string | null;
+      /** Format: date-time */
       readonly modified_at: string;
       name: string;
       organization: components['schemas']['OrganizationRef'];
@@ -2417,7 +2423,9 @@ export interface components {
       scm_branch?: string;
       scm_refspec?: string;
       readonly scm_type: components['schemas']['ScmTypeEnum'];
+      scm_update_cache_timeout?: number;
       signature_validation_credential?: components['schemas']['EdaCredentialRef'] | null;
+      update_revision_on_launch?: boolean;
       readonly url: string;
       verify_ssl?: boolean;
     };

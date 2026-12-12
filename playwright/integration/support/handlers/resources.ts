@@ -115,6 +115,13 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
       path: '/api/eda/v1/organizations/',
       methods: ['list', 'retrieve'],
     }),
+    // Syncing queues an import; the project stays pending until a test moves it on.
+    eda.post('/api/eda/v1/projects/{id}/sync/', ({ params, response }) => {
+      const project = db.update<EdaProject>(collections.edaProjects, params.id, {
+        import_state: 'pending',
+      });
+      return project ? response(202).json(project) : response.untyped(notFound());
+    }),
     eda.post('/api/eda/v1/activations/{id}/enable/', ({ params, response }) =>
       db.update<EdaActivation>(collections.edaActivations, params.id, {
         is_enabled: true,
