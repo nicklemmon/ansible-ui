@@ -138,6 +138,8 @@ responses are still validated at runtime.
    (`ControllerSchema<'Inventory'>`) or from `platform/interfaces` for Gateway.
 2. Add a collection name to `collections` in `support/handlers/resources.ts` and
    register its handlers, usually with `restCollection(db, { collection, path })`.
+   If the API's plain filter is not an exact match (EDA's `name` is a
+   case-insensitive prefix), map it with `filterLookups: { name: 'name__istartswith' }`.
    Add typed handlers for custom actions (`/launch/`, `/enable/`).
 3. Add the endpoints the page needs that are not resources (for example
    settings) to `support/handlers/bootstrap.ts` only if every page needs them;
@@ -154,9 +156,10 @@ responses are still validated at runtime.
 
 Current specs: Platform organizations (list, filter, pagination, delete,
 details, create wizard), Controller templates (list, delete) and inventories
-(list, details, create), and EDA rulebook activations (list, disable, details)
-and projects (list, edit, delete, bulk delete, sync, sync warnings, details, create, and
-update-on-launch options). Migration progress from the live suite is tracked in
+(list, details, create), and EDA rulebook activations (list, disable, details),
+projects (list, edit, delete, bulk delete, sync, sync warnings, details, create, and
+update-on-launch options), and credentials (list, filter, details, create, edit,
+delete, bulk delete, and in-use deletes). Migration progress from the live suite is tracked in
 [MIGRATION.md](MIGRATION.md).
 
 ## OpenAPI contracts
@@ -172,7 +175,10 @@ update-on-launch options). Migration progress from the live suite is tracked in
 UI calls, and applies documented patches. `support/contract.ts` validates every
 mocked JSON response with Ajv. Paths without a spec must be listed in
 `unvalidatedPrefixes` there (Gateway, metrics, Lightspeed, and `/api/`); any
-other unknown `/api/` path is a violation. It reports a violation when the endpoint or method is
+other unknown `/api/` path is a violation. Endpoints the API serves but a
+committed spec omits (EDA credential input sources) go in
+`undocumentedServicePaths`; they are accepted only when the spec has no match,
+and the contract fails to build once the spec documents them. It reports a violation when the endpoint or method is
 not in the spec, a success status is not documented, or the body does not match
 the schema. Error statuses are validated only when the spec documents them.
 
