@@ -197,6 +197,9 @@ Current specs (migration progress from the live suite is tracked in
   User preferences, subscription compliance (compliant and out of compliance)
   and the feature flags page for a normal user are in
   `tests/platform/settings.spec.ts`.
+- Overview: `support/handlers/platform-overview.ts` answers the Controller
+  dashboard, its jobs graph, Controller `ping/`, the Hub API root and EDA
+  rule audits, so the overview page and the About modal render.
 - Controller templates (list, delete); inventories (list, details, create with
   all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
   edit, delete) and constructed inventories (create, delete, input inventory

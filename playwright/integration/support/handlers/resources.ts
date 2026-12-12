@@ -24,6 +24,7 @@ import { hostsGroupsHandlers } from './controller-hosts-groups';
 import { administrationHandlers } from './controller-administration';
 import { oauthApplicationHandlers } from './platform-oauth-applications';
 import { authenticatorHandlers } from './platform-authenticators';
+import { overviewHandlers } from './platform-overview';
 import { infrastructureHandlers } from './controller-infrastructure';
 import { inventoryHandlers } from './controller-inventories';
 import { accessManagementHandlers } from './eda-access-management';
@@ -189,6 +190,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     ...accessManagementHandlers(db),
     ...oauthApplicationHandlers(db),
     ...authenticatorHandlers(db),
+    ...overviewHandlers(),
     ...credentialTypeHandlers(db),
     ...decisionEnvironmentHandlers(db),
     ...eventStreamHandlers(db),
