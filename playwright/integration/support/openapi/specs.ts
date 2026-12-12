@@ -443,7 +443,8 @@ const awxMissingInventoryOperations: Record<string, Record<string, unknown>> = {
 };
 
 /**
- * Sublist endpoints the inventory pages associate existing objects through.
+ * Sublist endpoints the inventory and organization pages associate existing
+ * objects through.
  * The swagger documents only the 201 of creating a new related object.
  */
 const awxAssociationPaths = [
@@ -452,6 +453,10 @@ const awxAssociationPaths = [
   '/api/controller/v2/inventory_sources/{id}/notification_templates_started/',
   '/api/controller/v2/inventory_sources/{id}/notification_templates_success/',
   '/api/controller/v2/inventory_sources/{id}/notification_templates_error/',
+  '/api/controller/v2/organizations/{id}/notification_templates_started/',
+  '/api/controller/v2/organizations/{id}/notification_templates_success/',
+  '/api/controller/v2/organizations/{id}/notification_templates_error/',
+  '/api/controller/v2/organizations/{id}/notification_templates_approvals/',
 ];
 
 /**

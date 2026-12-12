@@ -27,6 +27,11 @@ const orgRoles = [
     name: 'Organization Credential Admin',
     content_type: 'shared.organization',
   }),
+  buildRoleDefinition({
+    id: 44,
+    name: 'Organization Approval',
+    content_type: 'shared.organization',
+  }),
 ];
 
 function seed(mockDb: MockDb) {
@@ -280,5 +285,32 @@ test.describe('Platform organization members', () => {
     expect(mockDb.all<{ id: number; name: string }>(gatewayTeams).map((team) => team.name)).toEqual(
       []
     );
+  });
+
+  test("should change a user's organization roles from the users tab", async ({ page, mockDb }) => {
+    seed(mockDb);
+    await assignUsers(page, ['alice'], ['Organization Member', 'Organization Approval']);
+    expect(userRoles(mockDb, 2)).toEqual([41, 44]);
+
+    await openTab(page, 'Users');
+    await page
+      .locator('tbody tr')
+      .filter({ hasText: 'alice' })
+      .getByRole('link', { name: 'Manage organization roles' })
+      .click();
+    await expect(
+      page.getByRole('heading', { name: 'Manage organization roles directly assigned to alice' })
+    ).toBeVisible();
+    const roleRow = (role: string) =>
+      page.getByRole('row').filter({ has: page.getByText(role, { exact: true }) });
+    await roleRow('Organization Approval').getByRole('checkbox').uncheck();
+    await roleRow('Organization Admin').getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Save roles' }).click();
+    await expect.poll(() => userRoles(mockDb, 2)).toEqual([41, 42]);
+
+    await page.goto('/access/users/2/roles');
+    await expect(page.locator('table tbody tr')).toHaveCount(2);
+    await expect(page.getByRole('gridcell', { name: 'Organization Member' })).toBeVisible();
+    await expect(page.getByRole('gridcell', { name: 'Organization Admin' })).toBeVisible();
   });
 });
