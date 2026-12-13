@@ -91,11 +91,6 @@ const handledParams = [
 ];
 
 /**
- * Collection versions: the cross-repository search that backs the collection,
- * approval and namespace pages, and Pulp's move and copy of versions between
- * repositories (approve, reject and copy to repository).
- */
-/**
  * A Hub with a collection signing service: the feature flags and settings that
  * show the Sign actions. Use with `test.use({ handlers: [hubSigningHandler] })`.
  */
@@ -123,6 +118,11 @@ export const hubSigningHandler = http.get(
     )
 );
 
+/**
+ * Collection versions: the cross-repository search that backs the collection,
+ * approval and namespace pages, and Pulp's move and copy of versions between
+ * repositories (approve, reject and copy to repository).
+ */
 export function hubCollectionHandlers(db: MockDb): AnyHandler[] {
   /**
    * Signs a collection, or one version of it, in the repository the distribution
