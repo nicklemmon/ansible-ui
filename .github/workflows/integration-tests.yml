@@ -1,8 +1,8 @@
 name: Integration tests
 
-# Playwright integration tests: the platform UI build in Chromium and WebKit with every API
-# response mocked by MSW and validated against the OpenAPI contracts. No AAP
-# backend is needed, so this runs on every PR. See playwright/integration/README.md.
+# Playwright integration tests: the platform UI build in Chromium and WebKit
+# with every API response mocked by MSW and validated against the OpenAPI
+# contracts. No AAP backend is needed, so this runs on every PR. See playwright/integration/README.md.
 #
 # Speed: node_modules, the Playwright headless shell, and the UI build are all
 # cached. The UI build is keyed on a hash of the sources it is built from, so a
@@ -58,7 +58,9 @@ jobs:
       - run: npm ci
         if: steps.modules.outputs.cache-hit != 'true'
 
+      # Browser-independent, so only one matrix job runs it.
       - name: Check generated OpenAPI types
+        if: matrix.browser == 'chromium'
         run: npm run -w @ansible/playwright integration:check
 
       # git hashes the index entries (path + blob id), so this is instant even

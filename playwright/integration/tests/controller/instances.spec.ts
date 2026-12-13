@@ -119,11 +119,12 @@ test.describe('Controller instances', () => {
     await page.getByRole('button', { name: 'kebab dropdown toggle' }).click();
     await page.getByRole('menuitem', { name: 'Edit instance' }).click();
 
-    // Wait for the form to load the instance before toggling; the details
-    // page has an `enabled` switch too.
-    await expect(page.getByRole('checkbox', { name: 'Enable instance' })).toBeChecked();
-    await page.getByTestId('enabled').click();
-    await expect(page.getByTestId('enabled')).not.toBeChecked();
+    // Wait for the form to load the instance before toggling. A test id would
+    // also match the details page's `enabled` switch while the page changes.
+    const enabled = page.getByRole('checkbox', { name: 'Enable instance' });
+    await expect(enabled).toBeChecked();
+    await enabled.click();
+    await expect(enabled).not.toBeChecked();
     await page.getByRole('button', { name: 'Save instance' }).click();
 
     await expect(page.getByRole('switch', { name: 'Disabled' })).toBeVisible();

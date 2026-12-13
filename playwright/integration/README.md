@@ -2,8 +2,8 @@
 
 Browser tests for the platform UI with **every API response mocked** by
 [MSW](https://mswjs.io/) handlers. The tests drive the production build in
-Chromium and WebKit through user-facing locators, like the live E2E suite, but need no AAP
-backend, no credentials, and no shared test data. Mocked Controller, EDA, and
+Chromium and WebKit through user-facing locators, like the live E2E suite, but
+need no AAP backend, no credentials, and no shared test data. Mocked Controller, EDA, and
 Hub responses are checked against the backend OpenAPI contracts, so those mocks
 cannot drift from the API unnoticed. Gateway has no committed spec yet; its
 responses are listed per test as unvalidated (see [OpenAPI contracts](#openapi-contracts)).
@@ -56,7 +56,7 @@ few tests skip WebKit or are marked `fixme` there, each with the reason. To keep
 it fast it caches `node_modules`, the browsers, and the UI build. The build
 cache key is a hash of the UI sources (`frontend`, `framework`, `platform`,
 `locales`, the lockfile, and the build command and config), so a PR that only changes tests reuses
-the build. It also runs `integration:check`. On failure, the HTML report,
+the build. The Chromium job also runs `integration:check`. On failure, the HTML report,
 traces, and screenshots are uploaded as the `integration-report-<browser>` artifact.
 
 ## How a test works
