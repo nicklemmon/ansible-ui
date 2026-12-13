@@ -97,9 +97,10 @@ Known gaps found while migrating:
   (`useDisassociateGroups.tsx:35`); the API only checks the field is present.
 - **Controller inventory edit:** saving returns to the details page without
   revalidating the inventory; the spec turns SWR deduping off.
-- **Controller inventory source form:** `InventorySourceSubForm.tsx:59` requests
-  `/projects/{id}` without the trailing slash, which the mock fails, so the
-  "Source control branch" field is not covered.
+- **Controller inventory source form:** `InventorySourceSubForm.tsx:59` requested
+  `/projects/{id}` without the trailing slash, which the mock fails. Fixed, and
+  an ESLint rule now flags request URLs without one; the "Source control
+  branch" field is not covered yet.
 - **Controller inventory source notifications:** `ResourceNotifications.tsx:69`
   also requests `notification_templates_approvals`, which inventory sources
   do not have; the tab ignores the error.

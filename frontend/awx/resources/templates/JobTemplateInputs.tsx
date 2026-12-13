@@ -76,7 +76,7 @@ export function JobTemplateInputs(props: Readonly<{ jobtemplate?: JobTemplateFor
   useEffect(() => {
     async function handleFetchPlaybooks() {
       if (projectId) {
-        const project = await requestGet<Project>(awxAPI`/projects/${projectId.toString()}`);
+        const project = await requestGet<Project>(awxAPI`/projects/${projectId.toString()}/`);
         setOrganization(project.organization ?? undefined);
         setAllowOverride(project.allow_override ?? false);
       }

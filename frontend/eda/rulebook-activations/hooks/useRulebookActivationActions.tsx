@@ -60,7 +60,7 @@ export function useRulebookActivationActions(view: IEdaView<EdaRulebookActivatio
         enableActivationsWithWarning([activation]);
         return;
       } else {
-        await postRequest(edaAPI`/activations/${activation.id.toString()}/${'enable/'}`, undefined)
+        await postRequest(edaAPI`/activations/${activation.id.toString()}/enable/`, undefined)
           .then(() => alertToaster.addAlert(alert))
           .catch((err: Error) => {
             const errorResults = parseError(err);

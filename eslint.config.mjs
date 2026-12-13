@@ -128,6 +128,26 @@ export default [
     files: ['playwright/integration/**/*.ts'],
     rules: {
       'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[object.name='HttpResponse'][property.name='redirect']",
+          message:
+            'Do not mock redirects: WebKit cannot fulfill them. Answer with the final response instead.',
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='test'][callee.property.name=/^(skip|fixme)$/][arguments.length<2]",
+          message:
+            'Give test.skip and test.fixme a condition and a reason, e.g. test.skip(cond, "why").',
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='test'][callee.property.name=/^(skip|fixme)$/] > :matches(ArrowFunctionExpression, FunctionExpression)",
+          message:
+            'Do not declare skipped tests; use test.skip(condition, reason) inside the test.',
+        },
+      ],
     },
   },
   {
@@ -152,6 +172,14 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
+        {
+          // A request URL without its trailing slash relies on Django's APPEND_SLASH
+          // redirect; the integration mocks (and WebKit) do not follow one.
+          selector:
+            'CallExpression[callee.name=/^(requestGet|requestPost|postRequest|requestPut|requestPatch|requestDelete|getRequest|getHubRequest|postHubRequest|putHubRequest|patchHubRequest|deleteHubRequest|useGet|useAwxGetAllPages|useSWR|fetch)$/] > TaggedTemplateExpression.arguments:first-child[tag.name=/^(awxAPI|edaAPI|hubAPI|pulpAPI|gatewayAPI|metricsAPI)$/]:not(:has(TemplateElement[value.raw=/\\?/])) > TemplateLiteral > TemplateElement[tail=true]:not([value.raw=/\\x2F$/])',
+          message:
+            'End API request paths with a trailing slash, e.g. awxAPI`/projects/${id}/`. Without it the API answers with a redirect.',
+        },
         {
           selector: 'Literal[value=/\\x2Fapi\\x2Feda\\x2Fv1\\x2F?/]',
           message:
