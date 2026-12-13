@@ -32,6 +32,7 @@ import styled from 'styled-components';
 import { Scrollable } from '../components/Scrollable';
 import { useOverridableState } from '../components/useOverridableState';
 import { getID } from '../hooks/useID';
+import { getMenuAppendTarget } from './getMenuAppendTarget';
 import { PageSelectOption } from './PageSelectOption';
 
 export interface PageSingleSelectProps<ValueT> {
@@ -327,7 +328,7 @@ export function PageSingleSelect<
         onOpenChange={setOpen}
         toggle={props.toggle ?? Toggle}
         popperProps={{
-          appendTo: () => document.body,
+          appendTo: () => getMenuAppendTarget(id),
           preventOverflow: true,
           enableFlip: true,
           maxWidth: props.disableMaxDropdownWidth ? undefined : 'trigger',
