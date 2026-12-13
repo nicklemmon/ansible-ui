@@ -105,7 +105,9 @@ jobs:
         run: npx playwright install --with-deps webkit
 
       - name: Run integration tests
-        run: npm run -w @ansible/playwright integration -- --project="integration ${{ matrix.browser }}"
+        run: npm run -w @ansible/playwright integration -- --project="integration $BROWSER"
+        env:
+          BROWSER: ${{ matrix.browser }}
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
