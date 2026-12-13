@@ -27,8 +27,15 @@ test.describe('Platform authenticator validation', () => {
   test('should validate the name from OPTIONS and the Client ID from the plugin', async ({
     page,
   }) => {
+    // The name rule comes from OPTIONS; fill the field once it has loaded.
+    const options = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'OPTIONS' &&
+        new URL(response.url()).pathname === '/api/gateway/v1/authenticators/'
+    );
     await page.goto('/access/authenticators/create');
     await expect(page.getByRole('heading', { name: 'Create authentication' })).toBeVisible();
+    await options;
     const name = page.getByTestId('name');
     await name.fill('bad*name');
     await name.blur();

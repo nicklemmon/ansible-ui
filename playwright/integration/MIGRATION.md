@@ -103,9 +103,8 @@ Known gaps found while migrating:
 - **Controller inventory source notifications:** `ResourceNotifications.tsx:69`
   also requests `notification_templates_approvals`, which inventory sources
   do not have; the tab ignores the error.
-- **Controller instance peers:** `useSelectAssociatePeers.tsx` requests
-  `/instances` without the trailing slash (the API redirects it) and filters
-  `not__node_type=control,hybird`, a typo for `hybrid`, so hybrid nodes are
-  offered as peers.
+- **Controller instance peers:** fixed. `useSelectAssociatePeers.tsx` used to
+  exclude the receptor addresses of every execution and hop node that was not
+  already a peer; it now follows the API's `reverse_peers`.
 - **Controller instance group and EE edits:** saving returns to the details page
   without revalidating the record; the specs turn SWR deduping off.

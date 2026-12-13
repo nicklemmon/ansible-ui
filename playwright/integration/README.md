@@ -51,9 +51,8 @@ starts for E2E runs and the E2E setup projects never run here.
 
 `.github/workflows/integration-tests.yml` runs the suite on every pull request
 (docs-only changes are skipped) and on pushes to `devel`, as two jobs: Chromium
-(`Integration tests (MSW)`) and WebKit (`Integration tests (MSW) (WebKit)`). A
-few tests skip WebKit or are marked `fixme` there, each with the reason. To keep
-it fast it caches `node_modules`, the browsers, and the UI build. The build
+(`Integration tests (MSW)`) and WebKit (`Integration tests (MSW) (WebKit)`). To
+keep it fast it caches `node_modules`, the browsers, and the UI build. The build
 cache key is a hash of the UI sources (`frontend`, `framework`, `platform`,
 `locales`, the lockfile, and the build command and config), so a PR that only changes tests reuses
 the build. The Chromium job also runs `integration:check`. On failure, the HTML report,

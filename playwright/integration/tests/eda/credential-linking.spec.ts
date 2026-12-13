@@ -309,12 +309,7 @@ test.describe('EDA credential field linking', () => {
   test('should only offer external credentials in the secret management dialog', async ({
     page,
     mockDb,
-    browserName,
   }) => {
-    test.fixme(
-      browserName === 'webkit',
-      'In WebKit the dialog focus trap takes focus from the select search input, so typing a filter does nothing.'
-    );
     seedCredentialTypes(mockDb);
     mockDb.seed(collections.edaCredentials, [
       buildHashiVaultCredential({ id: 10, name: 'Vault' }),
