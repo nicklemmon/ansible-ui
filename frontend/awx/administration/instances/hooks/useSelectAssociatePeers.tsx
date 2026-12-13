@@ -3,7 +3,6 @@ import { useGetItem } from '@ansible/common-ui/crud/useGet';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { awxAPI } from '../../../common/api/awx-utils';
-import { useAwxGetAllPages } from '../../../common/useAwxGetAllPages';
 import { useAwxView } from '../../../common/useAwxView';
 import { Instance, Peer } from '../../../interfaces/Instance';
 import { usePeersTabFilters } from '../Instances';
@@ -27,40 +26,18 @@ function PeerInstanceModal(props: PeerInstanceModalProps) {
     [columns]
   );
 
-  const { results: receptors } = useAwxGetAllPages<Peer>(awxAPI`/receptor_addresses/`);
-  const { results: instances } = useAwxGetAllPages<Instance>(awxAPI`/instances`, {
-    not__node_type: ['control', 'hybird'],
-  });
-
   const { data: instance } = useGetItem<Instance>(awxAPI`/instances/`, instanceId);
 
-  const peeredInstanceIds = instance?.peers?.map((peer) => String(peer)) ?? [];
-
-  let peeredReceptorIds: string[] = [];
-
-  if (receptors && instance && !instance.managed && instances) {
-    const filteredReceptors = receptors.filter(
-      (receptor) =>
-        !peeredInstanceIds.includes(String(receptor.instance)) &&
-        !instance.peers?.includes(receptor.id) &&
-        !(instance.id === receptor.instance) &&
-        !receptor.is_internal &&
-        instances?.some((instance) => instance.id === receptor.instance)
-    );
-
-    peeredReceptorIds = filteredReceptors.map((receptor) => String(receptor.instance));
-  }
-
+  // Offer every receptor address except this instance's own, the addresses of
+  // instances that already peer to this one (reverse peers), and the addresses
+  // it already peers to.
   const queryParams: QueryParams = {
     is_internal: 'false',
     order_by: 'address',
-    not__instance: [String(instance?.id ?? '')],
+    not__instance: [instance?.id ?? '', ...(instance?.reverse_peers ?? [])].map(String),
   };
-
-  if (peeredInstanceIds.length > 0) queryParams['not__id__in'] = peeredInstanceIds;
-
-  if (peeredReceptorIds.length > 0)
-    queryParams['not__instance'] = [...queryParams.not__instance, ...peeredReceptorIds];
+  const peerIds = instance?.peers?.map(String) ?? [];
+  if (peerIds.length > 0) queryParams['not__id__in'] = peerIds;
 
   const view = useAwxView<Peer>({
     url: awxAPI`/receptor_addresses/`,

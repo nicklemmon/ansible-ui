@@ -106,13 +106,22 @@ export function infrastructureHandlers(db: MockDb): AnyHandler[] {
         .filter((address) => peers.has(address.id));
       return response(200).json(db.paginate(addresses, new URL(request.url)) as never);
     }),
-    // The peer picker requests `/instances` without the trailing slash
-    // (`useSelectAssociatePeers.tsx`); Django redirects it to the list.
-    http.get('/api/controller/v2/instances', ({ request }) => {
-      const url = new URL(request.url);
-      // MSW matches either form; let the list handler answer the canonical one.
-      if (url.pathname.endsWith('/')) return undefined;
-      return HttpResponse.redirect(new URL(`${url.pathname}/${url.search}`, url).href, 301);
+    // `reverse_peers` is derived, like the API's: the instances whose peers
+    // include one of this instance's receptor addresses.
+    http.get('/api/controller/v2/instances/:id/', ({ params }) => {
+      const instance = getInstance(String(params.id));
+      if (!instance) return undefined;
+      const addresses = new Set(
+        db
+          .all<ControllerReceptorAddress>(controllerReceptorAddresses)
+          .filter((address) => address.instance === instance.id)
+          .map((address) => address.id)
+      );
+      const reversePeers = db
+        .all<ControllerInstance>(controllerInstances)
+        .filter((other) => other.peers?.some((peer) => addresses.has(peer)))
+        .map((other) => other.id);
+      return HttpResponse.json({ ...instance, reverse_peers: reversePeers });
     }),
     ...restCollection(db, {
       collection: controllerInstances,
