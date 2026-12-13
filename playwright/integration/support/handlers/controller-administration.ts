@@ -135,6 +135,19 @@ export function administrationHandlers(db: MockDb): AnyHandler[] {
     const changes = (await request.json()) as Record<string, unknown>;
     // Category pages save through `all`; store each key under the category that owns it.
     if (slug === 'all') {
+      // The API takes any setting here; the mock only knows the categories in
+      // `settingsDefaults`. Fail loudly rather than drop a key a spec saves.
+      const unknown = Object.keys(changes).filter(
+        (key) => !Object.values(settingsDefaults).some((defaults) => key in defaults)
+      );
+      if (unknown.length) {
+        return HttpResponse.json(
+          {
+            detail: `The settings mock has no category for ${unknown.join(', ')}; add them to settingsDefaults.`,
+          },
+          { status: 500 }
+        );
+      }
       for (const category of Object.keys(settingsDefaults)) {
         const owned = Object.fromEntries(
           Object.entries(changes).filter(([key]) => key in settingsDefaults[category])
