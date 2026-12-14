@@ -18,11 +18,11 @@
 - Components: `framework/` (shared), `frontend/{awx,eda,hub,chatbot}/`, `platform/`
 - Hooks: workspace `hooks/` or `frontend/common/hooks/`
 - API helpers: `awxAPI` / `edaAPI` / `hubAPI` / `gatewayAPI` (not a generated typed client)
-- Mock API handlers: MSW in Vitest. Playwright also has a mock project
+- Mock API handlers: MSW in Vitest and in the Playwright integration suite (`playwright/integration`)
 - E2E: `playwright/` (`playwright.config.ts`, `commands/`, `tests/`, `utils/`)
 - Storybook command and port: N/A — no Storybook
 - Check command: `npm test` (eslint + tsc + prettier + vitest). There is no `npm run check`
-- Also `npm run eslint:guardrails` on touched `frontend/` / `platform/` / `framework/` `.ts`/`.tsx`. Advisory in CI; its scoped flat config is `eslint.guardrails.config.mjs` (primary config: `eslint.config.mjs`). Do not add new warnings (see coding-standards §15)
+- Also `npm run eslint:guardrails` on touched `frontend/` / `platform/` / `framework/` / `playwright/integration/` `.ts`/`.tsx`. Advisory in CI; its scoped flat config is `eslint.guardrails.config.mjs` (primary config: `eslint.config.mjs`). Do not add new warnings (see coding-standards §15)
 - Test command: `npm run vitest` (unit); Playwright from `playwright/`
 - Dev server: `npm start` (from `platform/`)
 - Build all workspaces: `npm run build`
@@ -101,6 +101,7 @@ before reaching for raw PatternFly or writing a new component.
   - `npx playwright test tests/path/to/test.spec.ts --project 'live chromium'`
   - Fail-fast: add `--max-failures=1 --retries=0`
   - Debug: `--debug`; traces: `npx playwright show-trace trace.zip`
+- Integration (MSW): config `playwright/playwright.integration.config.ts`, port 4180, no `.env` or backend. `npm run -w @ansible/playwright integration:build`, then `npm run -w @ansible/playwright integration`. See `playwright/integration/README.md`
 - Write rules, table helpers, MCP SSL bypass (`thisisunsafe`): `.agents/skills/testing-guidelines/SKILL.md`
 - Unique-name helper: `createE2EName()` in `playwright/commands/`
 - Cleanup helper: `setupAfter`, resource `*.api.delete`, `confirmAndAssertDeletion`

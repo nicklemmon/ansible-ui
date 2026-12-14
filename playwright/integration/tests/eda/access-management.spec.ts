@@ -166,8 +166,8 @@ for (const resource of resources) {
           new URL(request.url()).pathname === '/api/gateway/v1/role_user_assignments/'
       );
       await page.getByRole('button', { name: 'Finish', exact: true }).click();
-      // `sentContentType` pins the decision environment wizards' wrong value; see
-      // "Known gaps" in MIGRATION.md and update it when the wizards are fixed.
+      // `sentContentType` pins the decision environment wizards' wrong value
+      // (`eda.decision-environment`); update it when the wizards are fixed.
       expect((await assignRequest).postDataJSON()).toEqual({
         user: 2,
         role_definition: resource.role.id,

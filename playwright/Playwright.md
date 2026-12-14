@@ -4,7 +4,7 @@
 
 ## Ansible Testing
 
-See also: [Testing strategy](../docs/test/testing-strategy.md), [Test server setup](../docs/test/test-server-setup.md), and [Playwright Currents setup](../docs/playwright-currents-setup.md).
+See also: [Playwright Currents setup](../docs/playwright-currents-setup.md) and the [integration tests (MSW)](integration/README.md).
 
 Goals
 
@@ -14,7 +14,7 @@ Goals
 Solution
 
 - End-to-end tests that are run nightly against all supported configurations.
-- Pull requests run the same tests against a mock API implementation.
+- Pull requests run the integration suite (`playwright/integration`): the production UI build with every API response mocked by MSW.
 
 ## Getting Started
 
@@ -173,7 +173,7 @@ TAGS=@tier1 NOT_TAGS=@visual npm run live
 
 VSCode has a test explorer built in. Any testing frameworks that implement support for the test explorer can integrate right with VSCode. This allows running and working with tests right from VSCode. Playwright has a [VSCode plugin](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright) developers should install.
 
-In the VSCode test explorer, developers can select "projects" to run the tests. There are several browsers available. More importantly, we have extended the projects to support use a mock API implementation. Developers need to get both the live API and the mock API working for their tests. This will involve running against a live server and enhancing the mock to support their tests. Only mock will be used for testing pull requests. Nightly runs will run the tests against live servers.
+In the VSCode test explorer, developers can select "projects" to run the tests. There are several browsers available. More importantly, we have extended the projects to support use a mock API implementation. Pull requests run the MSW integration suite; nightly runs run the end-to-end tests against live servers.
 
 Playwright also has support for generating tests by interacting with the UI while playwright records the test commands. Developers should explore this functionality.
 

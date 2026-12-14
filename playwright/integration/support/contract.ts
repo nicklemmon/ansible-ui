@@ -19,7 +19,7 @@ const servicePrefixes: [prefix: string, service: OpenApiService][] = [
 ];
 
 /**
- * Paths that are mocked but have no committed spec yet (see proposal, Phase 4).
+ * Paths that are mocked but have no committed spec yet.
  * Responses under them are reported per test as unvalidated, not failed. Any
  * other `/api/` path without a spec is a violation, so new services cannot
  * slip in unchecked.
