@@ -46,7 +46,12 @@ export default defineConfig({
   // --project picks another.
   projects: [
     { name: 'integration chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'integration webkit', use: { ...devices['Desktop Safari'] } },
+    {
+      name: 'integration webkit',
+      use: { ...devices['Desktop Safari'] },
+      // WebKit is about four times slower on the Linux CI runners.
+      ...(isCI ? { timeout: 60_000 } : {}),
+    },
   ],
   webServer: {
     command: `node ../node_modules/vite/bin/vite.js preview --port ${port} --strictPort`,
