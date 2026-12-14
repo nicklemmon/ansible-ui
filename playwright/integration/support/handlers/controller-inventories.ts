@@ -360,11 +360,6 @@ export function inventoryHandlers(db: MockDb): AnyHandler[] {
     http.get('/api/controller/v2/inventory_sources/:id/notification_templates_approvals/', () =>
       HttpResponse.error()
     ),
-    // Product bug: the source form reads the project's allow_override from
-    // `/projects/{id}` without the trailing slash (`InventorySourceSubForm.tsx`),
-    // which the API answers with a redirect the contract has no path for. Fail
-    // it instead; the form then hides the branch override, as for most projects.
-    http.get(/\/api\/controller\/v2\/projects\/\d+$/, () => HttpResponse.error()),
     controller.get('/api/controller/v2/projects/{id}/inventories/', ({ params, response }) =>
       response(200).json(
         db.get<ProjectInventoryFiles>(controllerProjectInventoryFiles, params.id)?.files ?? []

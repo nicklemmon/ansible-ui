@@ -143,9 +143,15 @@ export default [
         },
         {
           selector:
-            "CallExpression[callee.object.name='test'][callee.property.name=/^(skip|fixme)$/] > :matches(ArrowFunctionExpression, FunctionExpression)",
+            "CallExpression[callee.object.name='test'][callee.property.name=/^(skip|fixme)$/][arguments.0.type=/^(Literal|TemplateLiteral)$/]",
           message:
             'Do not declare skipped tests; use test.skip(condition, reason) inside the test.',
+        },
+        {
+          selector:
+            "CallExpression[callee.object.object.name='test'][callee.object.property.name='describe'][callee.property.name=/^(skip|fixme)$/]",
+          message:
+            'Do not declare skipped describe blocks; skip with a condition and a reason instead.',
         },
       ],
     },
@@ -176,7 +182,7 @@ export default [
           // A request URL without its trailing slash relies on Django's APPEND_SLASH
           // redirect; the integration mocks (and WebKit) do not follow one.
           selector:
-            'CallExpression[callee.name=/^(requestGet|requestPost|postRequest|requestPut|requestPatch|requestDelete|getRequest|getHubRequest|postHubRequest|putHubRequest|patchHubRequest|deleteHubRequest|useGet|useAwxGetAllPages|useSWR|fetch)$/] > TaggedTemplateExpression.arguments:first-child[tag.name=/^(awxAPI|edaAPI|hubAPI|pulpAPI|gatewayAPI|metricsAPI)$/]:not(:has(TemplateElement[value.raw=/\\?/])) > TemplateLiteral > TemplateElement[tail=true]:not([value.raw=/\\x2F$/])',
+            'CallExpression[callee.name=/^(requestGet|requestPost|postRequest|patchRequest|putRequest|deleteRequest|requestPut|requestPatch|requestDelete|getRequest|getHubRequest|postHubRequest|putHubRequest|patchHubRequest|deleteHubRequest|useGet|useAwxGetAllPages|useSWR|fetch)$/] > TaggedTemplateExpression.arguments:first-child[tag.name=/^(awxAPI|edaAPI|hubAPI|pulpAPI|gatewayAPI|metricsAPI)$/]:not(:has(TemplateElement[value.raw=/\\?/])) > TemplateLiteral > TemplateElement[tail=true]:not([value.raw=/\\x2F$/])',
           message:
             'End API request paths with a trailing slash, e.g. awxAPI`/projects/${id}/`. Without it the API answers with a redirect.',
         },
