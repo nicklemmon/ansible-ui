@@ -6,7 +6,8 @@ name: Integration tests
 #
 # Pull requests and devel pushes run Chromium. The nightly schedule and manual
 # runs (workflow_dispatch) add WebKit, which is about four times slower on the
-# Linux runners.
+# Linux runners, so it is split into six jobs of two workers each. Four WebKit
+# workers starve a four-vCPU runner, and starved runs drop clicks.
 #
 # Speed: node_modules, the Playwright headless shell, and the UI build are all
 # cached. The UI build is keyed on a hash of the sources it is built from, so a
@@ -37,15 +38,15 @@ permissions:
 jobs:
   integration:
     # Chromium keeps the original check name; WebKit runs as a separate check.
-    name: Integration tests (MSW)${{ matrix.browser == 'webkit' && ' (WebKit)' || '' }}
+    name: Integration tests (MSW)${{ matrix.browser == 'webkit' && format(' (WebKit {0})', matrix.shard) || '' }}
     strategy:
       fail-fast: false
       matrix:
-        browser: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["chromium", "webkit"]' || '["chromium"]') }}
+        include: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[{"browser":"chromium","shard":"1/1"},{"browser":"webkit","shard":"1/6"},{"browser":"webkit","shard":"2/6"},{"browser":"webkit","shard":"3/6"},{"browser":"webkit","shard":"4/6"},{"browser":"webkit","shard":"5/6"},{"browser":"webkit","shard":"6/6"}]' || '[{"browser":"chromium","shard":"1/1"}]') }}
     # Pinned: Playwright 1.57 cannot install browsers on newer images (ubuntu-latest
     # is 26.04), and a fixed image keeps the cached browser's system libraries valid.
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.browser == 'webkit' && 60 || 20 }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -106,9 +107,11 @@ jobs:
         run: npx playwright install --with-deps webkit
 
       - name: Run integration tests
-        run: npm run -w @ansible/playwright integration -- --project="integration $BROWSER"
+        run: npm run -w @ansible/playwright integration -- --project="integration $BROWSER" --shard="$SHARD" --workers="$WORKERS"
         env:
           BROWSER: ${{ matrix.browser }}
+          SHARD: ${{ matrix.shard }}
+          WORKERS: ${{ matrix.browser == 'webkit' && 2 || 4 }}
 
       # Browser-independent, so only the Chromium job runs it. It runs after the
       # tests, so stale types cannot stop the tests from running.
@@ -120,7 +123,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ failure() || cancelled() }}
         with:
-          name: integration-report-${{ matrix.browser }}
+          name: integration-report-${{ matrix.browser }}-${{ strategy.job-index }}
           path: |
             playwright/integration-report
             playwright/test-results
