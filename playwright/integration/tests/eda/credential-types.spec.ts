@@ -73,8 +73,12 @@ test.describe('EDA credential type form', () => {
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Webhook token');
     await page.getByRole('textbox', { name: 'Description' }).fill('Signs webhook payloads');
     await fillEditor(page, page.locator('#inputs'), JSON.stringify(usernameInputs));
-    await page.getByRole('button', { name: 'Generate extra vars' }).click();
-    await expect(page.locator('#injectors')).toContainText('extra_vars:');
+    // In WebKit the injectors editor has once stayed empty after the first
+    // click (one run in a full suite), so retry the click.
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Generate extra vars' }).click();
+      await expect(page.locator('#injectors')).toContainText('extra_vars:', { timeout: 2000 });
+    }).toPass();
     const createRequest = page.waitForRequest(
       (request) => request.method() === 'POST' && request.url().endsWith('/credential-types/')
     );
