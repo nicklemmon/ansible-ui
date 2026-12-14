@@ -50,17 +50,19 @@ starts for E2E runs and the E2E setup projects never run here.
 pull request (docs-only changes are skipped) and on pushes to `devel`, as the
 `Integration tests (MSW)` check. The full Chromium run takes about 10 minutes
 in CI. WebKit runs nightly and on demand (Actions → Integration tests → Run
-workflow), as `Integration tests (MSW) (WebKit)`. It is about four times
-slower than Chromium on the Linux runners, so it does not run on pull requests;
-its CI tests get a 60-second timeout. Scheduled and manual runs start once the
-workflow is on `devel`.
+workflow), as six `Integration tests (MSW) (WebKit n/6)` jobs of about 5
+minutes each. WebKit is about four times slower than Chromium on the Linux
+runners, so it does not run on pull requests, its CI tests get a 60-second
+timeout, and each shard runs two workers: four WebKit workers starve the
+runner, and a starved run drops clicks. Scheduled and manual runs start once
+the workflow is on `devel`.
 
 The workflow caches `node_modules`, the browsers, and the UI build. The build
 cache key is a hash of the UI sources (`frontend`, `framework`, `platform`,
 `locales`, the lockfile, and the build command and config), so a PR that only
 changes tests reuses the build. The Chromium job runs `integration:check` after
 the tests. On a failure or a timeout, the HTML report, traces, and screenshots
-are uploaded as the `integration-report-<browser>` artifact.
+are uploaded as an `integration-report-<browser>-<job>` artifact.
 
 ### Lint
 
@@ -260,5 +262,5 @@ npx playwright show-report integration-report
 
 Depending on what happened, a test in the report has `unhandled-requests`,
 `contract-violations`, `ignored-filters` or `unvalidated-responses` attachments. In
-CI, download the `integration-report-<browser>` artifact from the run and open
+CI, download the `integration-report-<browser>-<job>` artifact from the run and open
 it the same way.
