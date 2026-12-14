@@ -77,7 +77,13 @@ async function startCreate(page: Page, name: string, typeName: string) {
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
   await page.getByRole('button', { name: 'Credential type' }).click();
   await page.getByRole('textbox', { name: 'Search input' }).fill(typeName);
-  await page.getByRole('option', { name: typeName, exact: true }).click();
+  // The search re-renders the options; in a slow WebKit run the click can land
+  // on a replaced node and be lost, so click until the menu closes.
+  const option = page.getByRole('option', { name: typeName, exact: true });
+  await expect(async () => {
+    if (await option.isVisible()) await option.click();
+    await expect(option).toBeHidden({ timeout: 2000 });
+  }).toPass();
 }
 
 async function confirmDelete(page: Page, action: string) {
