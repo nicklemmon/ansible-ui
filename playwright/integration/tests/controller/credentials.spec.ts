@@ -14,6 +14,7 @@ import { expect, test } from '../../support/fixtures';
 import { credentialOptionsHandler } from '../../support/handlers/controller-credentials';
 import { collections } from '../../support/handlers/resources';
 import { controller } from '../../support/http';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const listUrl = '/execution/infrastructure/credentials';
 const {
@@ -83,7 +84,7 @@ async function confirmDelete(page: Page, action: string) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: action, exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 test.describe('Controller credentials list', () => {

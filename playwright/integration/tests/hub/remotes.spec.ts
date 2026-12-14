@@ -3,6 +3,7 @@ import type { MockDb } from '../../support/db';
 import { buildHubRemote, type HubRemote } from '../../support/factories/hub-remotes';
 import { expect, test } from '../../support/fixtures';
 import { hubRemoteCollections } from '../../support/handlers/hub-remotes';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { hubRemotes } = hubRemoteCollections;
 const listUrl = '/content/administration/remotes';
@@ -26,7 +27,7 @@ async function confirmDelete(page: Page) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: 'Delete remotes', exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 // Saving returns to a page without revalidating it, so within SWR's 2 s

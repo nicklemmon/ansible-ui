@@ -16,6 +16,7 @@ import type { MockDb } from '../../support/db';
 import { expect, test } from '../../support/fixtures';
 import { collections } from '../../support/handlers/resources';
 import { eda } from '../../support/http';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const listUrl = '/decisions/infrastructure/credential-types';
 
@@ -54,7 +55,7 @@ test.describe('EDA credential types list', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete credential types', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Obsolete A' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Obsolete B' })).toBeHidden();
@@ -244,7 +245,7 @@ test.describe('EDA credential type credentials tab', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete credentials', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Webhook A' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Webhook B' })).toBeVisible();

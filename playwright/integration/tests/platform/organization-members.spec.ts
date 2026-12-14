@@ -164,7 +164,7 @@ test.describe('Platform organization members', () => {
     }
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Remove users', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
     expect(userRoles(mockDb, 2)).toEqual([]);
 
     await page.goto('/access/users/2/roles');

@@ -14,6 +14,7 @@ import { hostsGroupsCollections } from '../../support/handlers/controller-hosts-
 import { collections } from '../../support/handlers/resources';
 import { controller } from '../../support/http';
 import type { Page, Request } from '@playwright/test';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { controllerHosts, controllerGroups, controllerHostGroups, controllerGroupChildren } =
   hostsGroupsCollections;
@@ -61,7 +62,7 @@ async function confirmBulkDialog(page: Page, button: RegExp | string) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: button }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 // The host and group edit forms return to a details page without revalidating

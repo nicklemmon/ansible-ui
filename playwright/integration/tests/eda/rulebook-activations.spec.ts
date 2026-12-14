@@ -19,6 +19,7 @@ import { rulebookActivationsCollections } from '../../support/handlers/eda-ruleb
 import { collections } from '../../support/handlers/resources';
 import type { Page } from '@playwright/test';
 import { setSwitch } from '../../support/switches';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { edaDecisionEnvironments, edaEventStreams, edaRulebooks, edaRulebookSources } =
   rulebookActivationsCollections;
@@ -166,7 +167,7 @@ test.describe('Rulebook activation list actions', () => {
     await expect(dialog.getByRole('gridcell', { name: 'Order events' })).toBeVisible();
     await dialog.getByRole('checkbox', { name: /Yes, I confirm that I want to delete/ }).check();
     await dialog.getByRole('button', { name: 'Delete rulebook activations', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Order events' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Inventory drift' })).toBeVisible();
@@ -196,7 +197,7 @@ test.describe('Rulebook activation list actions', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm that I want to delete/ }).check();
     await dialog.getByRole('button', { name: 'Delete rulebook activations', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Obsolete A' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Obsolete B' })).toBeHidden();
@@ -287,7 +288,7 @@ test.describe('Rulebook activation restart alerts', () => {
 
     await dialog.getByRole('checkbox', { name: /Yes, I confirm that I want to restart/ }).check();
     await dialog.getByRole('button', { name: 'Restart rulebook activations', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
     expect(getActivation(mockDb, 21)).toMatchObject({ restart_count: 1 });
   });
 });
@@ -625,7 +626,7 @@ test.describe('Rulebook activation duplicate', () => {
     await expect(dialog.getByRole('gridcell', { name: 'Order events', exact: true })).toBeVisible();
     await dialog.getByRole('checkbox', { name: /Yes, I confirm that I want to enable/ }).check();
     await dialog.getByRole('button', { name: 'Enable rulebook activations', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('switch', { name: 'Click to disable instance' })).toBeChecked();
     expect(getActivation(mockDb, copy!.id as number)).toMatchObject({ is_enabled: true });

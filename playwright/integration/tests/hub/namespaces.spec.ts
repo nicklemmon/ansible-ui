@@ -3,6 +3,7 @@ import type { MockDb } from '../../support/db';
 import { buildHubNamespace, type HubNamespace } from '../../support/factories/hub-namespaces';
 import { expect, test } from '../../support/fixtures';
 import { hubNamespaceCollections } from '../../support/handlers/hub-namespaces';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { hubNamespaces } = hubNamespaceCollections;
 const listUrl = '/content/namespaces';
@@ -18,7 +19,7 @@ async function confirmDelete(page: Page) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: 'Delete namespaces', exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 const existing = buildHubNamespace({

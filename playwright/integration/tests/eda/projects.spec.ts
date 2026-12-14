@@ -6,6 +6,7 @@ import {
 } from '../../support/factories';
 import { expect, test } from '../../support/fixtures';
 import { collections } from '../../support/handlers/resources';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const restartAlert =
   'The following Rulebook Activations are configured to restart on project sync.';
@@ -92,7 +93,7 @@ test.describe('EDA projects list', () => {
     await expect(dialog).not.toContainText(restartAlert);
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Sync projects', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     // The list refreshes with the queued import, which hides the sync action.
     await expect(row.getByText('Pending')).toBeVisible();
