@@ -3,6 +3,7 @@ import type { MockDb } from '../../support/db';
 import { buildControllerOrganization, buildGatewayOrganization } from '../../support/factories';
 import { expect, test } from '../../support/fixtures';
 import { collections } from '../../support/handlers/resources';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const listUrl = '/access/organizations';
 
@@ -109,7 +110,7 @@ test.describe('Platform organization create, edit, and delete', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: /Delete organizations/ }).click();
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
     expect(names(mockDb, collections.gatewayOrganizations)).toEqual(['Finance']);
   });
 });

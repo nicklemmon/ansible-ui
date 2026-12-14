@@ -12,6 +12,7 @@ import {
   k8sSettingsHandler,
 } from '../../support/handlers/controller-infrastructure';
 import { setSwitch } from '../../support/switches';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const {
   controllerInstances: instances,
@@ -185,7 +186,7 @@ test.describe('Controller instances', () => {
       .check();
     await dialog.getByRole('button', { name: 'Associate peers' }).click();
     await expect(page.getByText('Success').first()).toBeVisible();
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'exec-2.example.com' })).toBeVisible();
     expect(mockDb.get(instances, 1)).toMatchObject({ peers: [2] });
@@ -235,7 +236,7 @@ test.describe('Controller instance group instances', () => {
       .check();
     await dialog.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByText('Success', { exact: true }).first()).toBeVisible();
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
 
     expect(mockDb.all(memberships)).toEqual([
       expect.objectContaining({ instance_group: 7, instance: 1 }),

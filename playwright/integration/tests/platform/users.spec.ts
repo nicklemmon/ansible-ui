@@ -8,6 +8,7 @@ import {
 } from '../../support/factories/eda-access-management';
 import { expect, test } from '../../support/fixtures';
 import { accessManagementCollections } from '../../support/handlers/eda-access-management';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { gatewayUsers, gatewayRoleDefinitions } = accessManagementCollections;
 const listUrl = '/access/users';
@@ -49,7 +50,7 @@ async function deleteFromList(page: Page, username: string) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: 'Delete user' }).click();
-  await dialog.getByRole('button', { name: 'Close' }).click();
+  await waitForBulkActionToClose(page);
   await expect(page.getByRole('link', { name: username, exact: true })).toBeHidden();
 }
 
@@ -139,7 +140,7 @@ test.describe('Platform users', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete users' }).click();
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
     expect(usernames(mockDb)).toEqual(['admin', 'carol']);
   });
 });

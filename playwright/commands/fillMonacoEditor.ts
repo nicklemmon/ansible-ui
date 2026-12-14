@@ -13,8 +13,10 @@ const CLIPBOARD_PERMISSIONS = ['clipboard-read', 'clipboard-write'] as const;
  * - Chromium: Clipboard paste (ControlOrMeta+V) bypasses auto-closing
  *   brackets and reliably triggers Monaco's content-change handlers.
  *   Playwright 1.57 only accepts clipboard permissions on Chromium.
- * - Firefox/WebKit: Pastes via a temporary textarea + `execCommand('copy')`.
- *   Firefox and WebKit reject `clipboard-read` / `clipboard-write` grants.
+ * - Firefox/WebKit: Inserts the text directly (`keyboard.insertText`), one
+ *   input event, so auto-closing brackets do not apply. They reject
+ *   `clipboard-read` / `clipboard-write` grants, and pasting through a
+ *   temporary textarea + `execCommand('copy')` sometimes pasted nothing in CI.
  *
  * Why not keyboard.type() everywhere?
  * - Sends per-keystroke events and triggers Monaco auto-closing brackets/quotes,
@@ -55,16 +57,10 @@ export async function fillMonacoEditor(page: Page, text: string, editorLocator?:
       return;
     }
   } else {
-    // Firefox/WebKit: navigator.clipboard permissions are rejected by Playwright.
-    // Workaround: copy via a temporary textarea + execCommand, then paste into Monaco.
-    await page.evaluate((value: string) => {
-      const textarea = document.createElement('textarea');
-      textarea.value = value;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-    }, text);
+    // Firefox/WebKit: no clipboard grants; insert the text directly.
+    await page.keyboard.insertText(text);
+    await verifyEditorContent(editor, monacoEditor, text);
+    return;
   }
 
   // Clipboard helpers can steal focus; restore Monaco selection before paste.

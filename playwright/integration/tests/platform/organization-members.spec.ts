@@ -10,6 +10,7 @@ import {
 import { expect, test } from '../../support/fixtures';
 import { accessManagementCollections } from '../../support/handlers/eda-access-management';
 import { collections } from '../../support/handlers/resources';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const {
   gatewayUsers,
@@ -80,7 +81,7 @@ async function assignUsers(page: Page, users: string[], roles: string[]) {
   }
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Finish' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await waitForBulkActionToClose(page);
 }
 
 // The tabs refresh after their wizards and modals; deduping would serve the old list.
@@ -132,7 +133,7 @@ test.describe('Platform organization members', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Remove users', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
     await expect(page.locator('tbody')).not.toContainText('alice');
     expect(mockDb.all(gatewayRoleUserAssignments)).toEqual([]);
   });
@@ -205,7 +206,7 @@ test.describe('Platform organization members', () => {
     const confirm = page.getByRole('dialog');
     await confirm.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await confirm.getByRole('button', { name: /Remove/ }).click();
-    await confirm.getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
     expect(userRoles(mockDb, 2)).toEqual([]);
   });
 
@@ -225,7 +226,7 @@ test.describe('Platform organization members', () => {
     await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible();
     await page.getByRole('button', { name: 'Finish' }).click();
     await expect.poll(() => mockDb.all(gatewayRoleTeamAssignments).length).toBe(1);
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).last().click();
+    await waitForBulkActionToClose(page);
     expect(mockDb.all(gatewayRoleTeamAssignments)).toEqual([
       expect.objectContaining({ team: 1, role_definition: 43, object_id: '2' }),
     ]);

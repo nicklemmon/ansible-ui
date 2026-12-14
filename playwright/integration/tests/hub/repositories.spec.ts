@@ -52,6 +52,8 @@ test.describe('Hub repositories', () => {
   test('should create a repository and show its details', async ({ page, mockDb }) => {
     seed(mockDb);
     await page.goto(listUrl);
+    // WebKit can drop a click made while the list is still rendering.
+    await expect(page.getByRole('row').filter({ hasText: 'validated' })).toBeVisible();
     await page.getByTestId('create-repository').click();
     await expect(page.getByRole('heading', { name: 'Create repository' })).toBeVisible();
     await page.getByTestId('name').fill('community');

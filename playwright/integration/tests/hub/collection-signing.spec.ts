@@ -11,6 +11,7 @@ import {
   hubSigningHandler,
 } from '../../support/handlers/hub-collections';
 import { hubRepositoryCollections } from '../../support/handlers/hub-repositories';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { hubCollectionVersions } = hubCollectionCollections;
 const { hubRepositories, hubDistributions } = hubRepositoryCollections;
@@ -55,8 +56,7 @@ async function confirm(page: Page) {
   const dialog = page.getByRole('dialog');
   await dialog.getByTestId('confirm').click();
   await dialog.getByTestId('submit').click();
-  await dialog.getByRole('button', { name: 'Close' }).last().click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 async function switchVersion(page: Page, version: string) {

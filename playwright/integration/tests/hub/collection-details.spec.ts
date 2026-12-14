@@ -8,6 +8,7 @@ import { buildHubDistribution, buildHubRepository } from '../../support/factorie
 import { expect, test } from '../../support/fixtures';
 import { hubCollectionCollections } from '../../support/handlers/hub-collections';
 import { hubRepositoryCollections } from '../../support/handlers/hub-repositories';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { hubCollectionVersions } = hubCollectionCollections;
 const { hubRepositories, hubDistributions } = hubRepositoryCollections;
@@ -52,8 +53,7 @@ async function kebabActionAndConfirm(page: Page, action: string) {
   const dialog = page.getByRole('dialog');
   await dialog.getByTestId('confirm').click();
   await dialog.getByTestId('submit').click();
-  await dialog.getByRole('button', { name: 'Close' }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 // Actions return to pages without revalidating them, so within SWR's 2 s
