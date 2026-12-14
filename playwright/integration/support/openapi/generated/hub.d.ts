@@ -11414,7 +11414,11 @@ export interface components {
       company?: string;
       description?: string;
       email?: string;
-      groups: string;
+      groups: {
+        id?: number;
+        name?: string;
+        object_roles?: string[];
+      }[];
       /** Format: int64 */
       readonly id?: number;
       links?: components['schemas']['NamespaceLinkResponse'][];
@@ -11437,7 +11441,11 @@ export interface components {
       company?: string;
       description?: string;
       email?: string;
-      groups: string;
+      groups: {
+        id?: number;
+        name?: string;
+        object_roles?: string[];
+      }[];
       /** Format: int64 */
       readonly id?: number;
       readonly metadata_sha256?: string;
