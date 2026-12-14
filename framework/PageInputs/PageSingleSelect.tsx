@@ -266,6 +266,8 @@ export function PageSingleSelect<
   );
 
   const searchRef = useRef<HTMLInputElement>(null);
+  // PatternFly types the select toggle ref as a button ref.
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) {
       setSearchValue('');
@@ -326,9 +328,9 @@ export function PageSingleSelect<
         onSelect={onSelectHandler}
         isOpen={open}
         onOpenChange={setOpen}
-        toggle={props.toggle ?? Toggle}
+        toggle={{ toggleNode: (props.toggle ?? Toggle)(menuToggleRef), toggleRef: menuToggleRef }}
         popperProps={{
-          appendTo: () => getMenuAppendTarget(id),
+          appendTo: () => getMenuAppendTarget(menuToggleRef.current),
           preventOverflow: true,
           enableFlip: true,
           maxWidth: props.disableMaxDropdownWidth ? undefined : 'trigger',
