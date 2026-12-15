@@ -46,7 +46,7 @@ export const settingsOptionsHandler = http.options(
                   : Array.isArray(value)
                     ? 'list'
                     : 'string',
-            label: key,
+            label: fieldLabels[key] ?? key,
             help_text: '',
             category: categoryNames[slug] ?? slug,
             category_slug: slug,
@@ -59,11 +59,22 @@ export const settingsOptionsHandler = http.options(
   }
 );
 
+/** The API's labels for fields whose detail test ids the specs read. */
+const fieldLabels: Record<string, string> = {
+  AWX_ROLES_ENABLED: 'Enable Role Download',
+  LOG_AGGREGATOR_INDIVIDUAL_FACTS: 'Log System Tracking Facts Individually',
+  AWX_CLEANUP_PATHS: 'Enable or Disable tmp dir cleanup',
+};
+
 /** Defaults for the settings categories the specs read; saved values override them. */
 const settingsDefaults: Record<string, Record<string, unknown>> = {
   system: { ACTIVITY_STREAM_ENABLED: true, TOWER_URL_BASE: 'https://controller.example.com' },
-  jobs: { AD_HOC_COMMANDS: ['command', 'shell'], DEFAULT_JOB_TIMEOUT: 0 },
-  logging: { LOG_AGGREGATOR_ENABLED: false, LOG_AGGREGATOR_LEVEL: 'INFO' },
+  jobs: { AD_HOC_COMMANDS: ['command', 'shell'], DEFAULT_JOB_TIMEOUT: 0, AWX_ROLES_ENABLED: true },
+  logging: {
+    LOG_AGGREGATOR_ENABLED: false,
+    LOG_AGGREGATOR_LEVEL: 'INFO',
+    LOG_AGGREGATOR_INDIVIDUAL_FACTS: false,
+  },
   debug: { AWX_CLEANUP_PATHS: true, AWX_REQUEST_PROFILE: false },
   policyascode: {
     OPA_HOST: 'opa.example.com',
@@ -121,9 +132,37 @@ export function administrationHandlers(db: MockDb): AnyHandler[] {
     request: Request;
   }) => {
     const slug = String(params.category_slug);
+    const changes = (await request.json()) as Record<string, unknown>;
+    // Category pages save through `all`; store each key under the category that owns it.
+    if (slug === 'all') {
+      // The API takes any setting here; the mock only knows the categories in
+      // `settingsDefaults`. Fail loudly rather than drop a key a spec saves.
+      const unknown = Object.keys(changes).filter(
+        (key) => !Object.values(settingsDefaults).some((defaults) => key in defaults)
+      );
+      if (unknown.length) {
+        return HttpResponse.json(
+          {
+            detail: `The settings mock has no category for ${unknown.join(', ')}; add them to settingsDefaults.`,
+          },
+          { status: 500 }
+        );
+      }
+      for (const category of Object.keys(settingsDefaults)) {
+        const owned = Object.fromEntries(
+          Object.entries(changes).filter(([key]) => key in settingsDefaults[category])
+        );
+        if (Object.keys(owned).length) store(category, owned);
+      }
+      return HttpResponse.json(settingsFor('all'));
+    }
     const current = settingsFor(slug);
     if (!current) return notFound();
-    const changes = (await request.json()) as Record<string, unknown>;
+    return HttpResponse.json(store(slug, changes));
+  };
+
+  const store = (slug: string, changes: Record<string, unknown>) => {
+    const current = settingsFor(slug) ?? {};
     const stored = Object.fromEntries(
       Object.entries({ ...current, ...changes }).map(([key, value]) => [
         key,
@@ -132,7 +171,7 @@ export function administrationHandlers(db: MockDb): AnyHandler[] {
     );
     if (db.get(controllerSettings, slug)) db.update(controllerSettings, slug, stored);
     else db.insert(controllerSettings, { ...stored, id: slug } as unknown as MockRecord);
-    return HttpResponse.json(stored);
+    return stored;
   };
 
   return [

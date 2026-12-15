@@ -192,6 +192,11 @@ Current specs (migration progress from the live suite is tracked in
   notifiers on the organization's Controller twin through
   `organizations/{id}/notification_templates_<event>/`, which the spec patch
   documents as 204 associations.
+- Settings: the Controller category pages read and save through
+  `settings/all/`; the mock stores each key under the category that owns it.
+  User preferences, subscription compliance (compliant and out of compliance)
+  and the feature flags page for a normal user are in
+  `tests/platform/settings.spec.ts`.
 - Controller templates (list, delete); inventories (list, details, create with
   all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
   edit, delete) and constructed inventories (create, delete, input inventory
