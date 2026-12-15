@@ -200,6 +200,9 @@ Current specs (migration progress from the live suite is tracked in
 - Overview: `support/handlers/platform-overview.ts` answers the Controller
   dashboard, its jobs graph, Controller `ping/`, the Hub API root and EDA
   rule audits, so the overview page and the About modal render.
+- Inherited access: `role_user_access` adds an `indirect` Team Member
+  assignment for each member of a team that holds a role on the object, so
+  resource User Access tabs show inherited access.
 - Controller templates (list, delete); inventories (list, details, create with
   all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
   edit, delete) and constructed inventories (create, delete, input inventory
