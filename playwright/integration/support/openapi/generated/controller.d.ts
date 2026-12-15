@@ -61113,6 +61113,13 @@ export interface operations {
           'application/json': components['schemas']['Group'];
         };
       };
+      /** @description The object was attached or detached. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   api_groups_hosts_list: {
@@ -61170,6 +61177,13 @@ export interface operations {
         content: {
           'application/json': components['schemas']['Host'];
         };
+      };
+      /** @description The object was attached or detached. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -61711,7 +61725,9 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['AnsibleFacts'];
+          'application/json': {
+            [key: string]: unknown;
+          };
         };
       };
     };
@@ -61771,6 +61787,13 @@ export interface operations {
         content: {
           'application/json': components['schemas']['Group'];
         };
+      };
+      /** @description The object was attached or detached. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -62958,6 +62981,13 @@ export interface operations {
         content: {
           'application/json': components['schemas']['Group'];
         };
+      };
+      /** @description The object was attached or detached. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

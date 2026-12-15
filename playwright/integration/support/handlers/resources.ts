@@ -19,6 +19,7 @@ import {
 import { controller, eda, notFound, restCollection } from '../http';
 import { controllerCredentialHandlers } from './controller-credentials';
 import { schedulesNotifiersHandlers } from './controller-schedules-notifiers';
+import { hostsGroupsHandlers } from './controller-hosts-groups';
 import { accessManagementHandlers } from './eda-access-management';
 import { credentialLinkingHandlers } from './eda-credential-linking';
 import { credentialTypeHandlers } from './eda-credential-types';
@@ -106,6 +107,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     ),
 
     ...schedulesNotifiersHandlers(db),
+    ...hostsGroupsHandlers(db),
     ...accessManagementHandlers(db),
     ...credentialTypeHandlers(db),
     ...decisionEnvironmentHandlers(db),
