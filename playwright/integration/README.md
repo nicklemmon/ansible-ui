@@ -2,8 +2,8 @@
 
 Browser tests for the platform UI with **every API response mocked** by
 [MSW](https://mswjs.io/) handlers. The tests drive the production build in
-Chromium through user-facing locators, like the live E2E suite, but need no AAP
-backend, no credentials, and no shared test data. Mocked Controller, EDA, and
+Chromium and WebKit through user-facing locators, like the live E2E suite, but
+need no AAP backend, no credentials, and no shared test data. Mocked Controller, EDA, and
 Hub responses are checked against the backend OpenAPI contracts, so those mocks
 cannot drift from the API unnoticed. Gateway has no committed spec yet; its
 responses are listed per test as unvalidated (see [OpenAPI contracts](#openapi-contracts)).
@@ -23,8 +23,13 @@ design and rollout plan.
 # works too.
 npm run -w @ansible/playwright integration:build
 
-# Run every integration spec (starts `vite preview` of platform/dist on port 4180)
+# Run every integration spec in Chromium and WebKit (starts `vite preview` of
+# platform/dist on port 4180)
 npm run -w @ansible/playwright integration
+
+# One browser only
+npm run -w @ansible/playwright integration -- --project="integration chromium"
+npm run -w @ansible/playwright integration -- --project="integration webkit"
 
 # Pass Playwright arguments after --
 npm run -w @ansible/playwright integration -- integration/tests/platform --headed
@@ -32,8 +37,11 @@ npm run -w @ansible/playwright integration -- --repeat-each=10
 ```
 
 `playwright/scripts/run-msw-tests.sh [args]` runs the same suite with the Node
-version from `.nvmrc`. Set `INTEGRATION_UI_PORT` to use another port. The HTML
-report is written to `playwright/integration-report/`.
+version from `.nvmrc`, in Chromium only unless `--project` picks a browser. Set
+`INTEGRATION_UI_PORT` to use another port. The HTML report is written to
+`playwright/integration-report/`. Traces are recorded only in CI; pass
+`--trace=retain-on-failure` to record them locally. Install WebKit once with
+`npx playwright install webkit`.
 
 The suite uses its own config, `playwright/playwright.integration.config.ts`.
 `playwright.config.ts` ignores `integration/**`, so the preview server never
@@ -42,12 +50,14 @@ starts for E2E runs and the E2E setup projects never run here.
 ### CI
 
 `.github/workflows/integration-tests.yml` runs the suite on every pull request
-(docs-only changes are skipped) and on pushes to `devel`. To keep it fast it
-caches `node_modules`, the Chromium headless shell, and the UI build. The build
+(docs-only changes are skipped) and on pushes to `devel`, as two jobs: Chromium
+(`Integration tests (MSW)`) and WebKit (`Integration tests (MSW) (WebKit)`). A
+few tests skip WebKit or are marked `fixme` there, each with the reason. To keep
+it fast it caches `node_modules`, the browsers, and the UI build. The build
 cache key is a hash of the UI sources (`frontend`, `framework`, `platform`,
 `locales`, the lockfile, and the build command and config), so a PR that only changes tests reuses
-the build. It also runs `integration:check`. On failure, the HTML report,
-traces, and screenshots are uploaded as the `integration-report` artifact.
+the build. The Chromium job also runs `integration:check`. On failure, the HTML report,
+traces, and screenshots are uploaded as the `integration-report-<browser>` artifact.
 
 ## How a test works
 

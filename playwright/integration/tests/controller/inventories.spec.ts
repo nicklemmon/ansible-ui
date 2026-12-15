@@ -305,6 +305,9 @@ test.describe('Constructed inventories', () => {
       await page.getByRole('textbox', { name: 'Search input' }).fill(name);
       await page.getByRole('menuitem', { name }).click();
     }
+    // Close the menu; it covers the fields below it.
+    await page.getByLabel('Input inventories').click();
+    await expect(page.getByRole('textbox', { name: 'Search input' })).toBeHidden();
     await page.getByRole('spinbutton', { name: /Cache timeout/ }).fill('5');
     await page.getByLabel('Verbosity').click();
     await page.getByRole('option', { name: '2 (More Verbose)' }).click();

@@ -144,14 +144,18 @@ test.describe('Hub repositories', () => {
     await expect(page.getByText('Sync started for repository "validated".')).toBeVisible();
   });
 
-  test('should copy the CLI configuration', async ({ page, mockDb, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  test('should copy the CLI configuration', async ({ page, mockDb, context, browserName }) => {
+    // Only Chromium lets a test grant and read the clipboard.
+    const readClipboard = browserName === 'chromium';
+    if (readClipboard) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     seed(mockDb);
     await page.goto(`${listUrl}/validated/details`);
     await page.getByTestId('actions-dropdown').click();
     await page.getByTestId('copy-cli-configuration').click();
     await expect(page.getByTestId('alert-toaster')).toBeVisible();
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toMatch(/url=\S*\/validated\//);
+    if (readClipboard) {
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      expect(copied).toMatch(/url=\S*\/validated\//);
+    }
   });
 });

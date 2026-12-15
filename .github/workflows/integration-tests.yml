@@ -1,8 +1,13 @@
 name: Integration tests
 
-# Playwright integration tests: the platform UI build in Chromium with every API
-# response mocked by MSW and validated against the OpenAPI contracts. No AAP
-# backend is needed, so this runs on every PR. See playwright/integration/README.md.
+# Playwright integration tests: the platform UI build with every API response
+# mocked by MSW and validated against the OpenAPI contracts. No AAP backend is
+# needed. See playwright/integration/README.md.
+#
+# Pull requests and devel pushes run Chromium. The nightly schedule and manual
+# runs (workflow_dispatch) add WebKit, which is about four times slower on the
+# Linux runners, so it is split into six jobs of two workers each. Four WebKit
+# workers starve a four-vCPU runner, and starved runs drop clicks.
 #
 # Speed: node_modules, the Playwright headless shell, and the UI build are all
 # cached. The UI build is keyed on a hash of the sources it is built from, so a
@@ -18,6 +23,8 @@ on:
   push:
     # Runs on devel warm the caches that PR branches restore.
     branches: [devel]
+  schedule:
+    - cron: '0 7 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -30,7 +37,12 @@ permissions:
 
 jobs:
   integration:
-    name: Integration tests (MSW)
+    # Chromium keeps the original check name; WebKit runs as a separate check.
+    name: Integration tests (MSW)${{ matrix.browser == 'webkit' && format(' (WebKit {0})', matrix.shard) || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[{"browser":"chromium","shard":"1/1"},{"browser":"webkit","shard":"1/6"},{"browser":"webkit","shard":"2/6"},{"browser":"webkit","shard":"3/6"},{"browser":"webkit","shard":"4/6"},{"browser":"webkit","shard":"5/6"},{"browser":"webkit","shard":"6/6"}]' || '[{"browser":"chromium","shard":"1/1"}]') }}
     # Pinned: Playwright 1.57 cannot install browsers on newer images (ubuntu-latest
     # is 26.04), and a fixed image keeps the cached browser's system libraries valid.
     runs-on: ubuntu-24.04
@@ -52,9 +64,6 @@ jobs:
           key: modules-${{ hashFiles('package-lock.json') }}
       - run: npm ci
         if: steps.modules.outputs.cache-hit != 'true'
-
-      - name: Check generated OpenAPI types
-        run: npm run -w @ansible/playwright integration:check
 
       # git hashes the index entries (path + blob id), so this is instant even
       # for thousands of files, unlike hashFiles(). Unit tests are left out.
@@ -79,9 +88,9 @@ jobs:
         if: steps.dist.outputs.cache-hit != 'true'
         run: npm run -w @ansible/playwright integration:build
 
-      # Only the Chromium headless shell is needed. The runner image ships
-      # Google Chrome, so its system libraries are already installed when the
-      # browser comes from the cache.
+      # Chromium needs only its headless shell. The runner image ships Google
+      # Chrome, so its system libraries are already installed when the browser
+      # comes from the cache. WebKit's system libraries are installed every run.
       - name: Read Playwright version
         id: pw
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -89,18 +98,32 @@ jobs:
         id: browsers
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ steps.pw.outputs.version }}-chromium-headless-shell
+          key: playwright-ubuntu-24.04-${{ steps.pw.outputs.version }}-${{ matrix.browser == 'webkit' && 'webkit' || 'chromium-headless-shell' }}
       - name: Install Chromium headless shell
-        if: steps.browsers.outputs.cache-hit != 'true'
+        if: matrix.browser == 'chromium' && steps.browsers.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps --only-shell chromium
+      - name: Install WebKit
+        if: matrix.browser == 'webkit'
+        run: npx playwright install --with-deps webkit
 
       - name: Run integration tests
-        run: npm run -w @ansible/playwright integration
+        run: npm run -w @ansible/playwright integration -- --project="integration $BROWSER" --shard="$SHARD" --workers="$WORKERS"
+        env:
+          BROWSER: ${{ matrix.browser }}
+          SHARD: ${{ matrix.shard }}
+          WORKERS: ${{ matrix.browser == 'webkit' && 2 || 4 }}
 
+      # Browser-independent, so only the Chromium job runs it. It runs after the
+      # tests, so stale types cannot stop the tests from running.
+      - name: Check generated OpenAPI types
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        run: npm run -w @ansible/playwright integration:check
+
+      # Also on a timeout, so the report shows how far the run got.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: failure()
+        if: ${{ failure() || cancelled() }}
         with:
-          name: integration-report
+          name: integration-report-${{ matrix.browser }}-${{ strategy.job-index }}
           path: |
             playwright/integration-report
             playwright/test-results

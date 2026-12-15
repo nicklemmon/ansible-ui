@@ -85,15 +85,18 @@ test.describe('Hub remote registries', () => {
     mockDb.seed(hubRemoteRegistries, [quay, redhat]);
     await page.goto(listUrl);
 
-    await page
+    const quayActions = page
       .getByRole('row')
       .filter({ hasText: 'quay' })
-      .getByTestId('actions-column-cell')
-      .click();
+      .getByTestId('actions-column-cell');
+    await quayActions.click();
     await expect(
       page.getByRole('menuitem', { name: 'Index execution environments' })
     ).toBeDisabled();
-    await page.keyboard.press('Escape');
+    // WebKit does not focus a clicked button, so Escape would not reach the
+    // menu; close it with its toggle instead.
+    await quayActions.click();
+    await expect(page.getByRole('menuitem', { name: 'Index execution environments' })).toBeHidden();
 
     const index = page.waitForRequest(isApi('POST', `${registriesPath}${redhat.id}/index/`));
     await rowAction(page, 'redhat', 'index-execution-environments');
