@@ -28,9 +28,18 @@ const notFound = () => HttpResponse.json({ detail: 'Not found.' }, { status: 404
 export function hubRepositoryHandlers(db: MockDb): AnyHandler[] {
   const repository = (id: unknown) => db.get<HubRepository>(hubRepositories, String(id));
   return [
-    http.get(repositoriesPath, ({ request }) =>
-      HttpResponse.json(pulpPage(db, db.all<HubRepository>(hubRepositories), new URL(request.url)))
-    ),
+    http.get(repositoriesPath, ({ request }) => {
+      const url = new URL(request.url);
+      // `pulp_label_select=pipeline=approved` selects by label.
+      const labels = url.searchParams.getAll('pulp_label_select').map((label) => label.split('='));
+      url.searchParams.delete('pulp_label_select');
+      const repositories = db
+        .all<HubRepository>(hubRepositories)
+        .filter((repository) =>
+          labels.every(([key, value]) => repository.pulp_labels[key] === value)
+        );
+      return HttpResponse.json(pulpPage(db, repositories, url));
+    }),
     http.post(repositoriesPath, async ({ request }) => {
       const body = (await request.json()) as Partial<HubRepository> & { name: string };
       const existing = db.all<HubRepository>(hubRepositories);

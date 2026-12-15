@@ -51,7 +51,7 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
   hub: {
     file: 'frontend/hub/interfaces/swagger.json',
     toAppPath: (specPath) => specPath.replace(/^\/api\//, '/api/galaxy/'),
-    patch: fixHubNamespaceGroups,
+    patch: patchHubContracts,
   },
 };
 
@@ -972,4 +972,29 @@ function fixHubNamespaceGroups(document: OpenApiDocument) {
     if (groups?.type !== 'string') throw new Error(`${name}.groups is no longer a string`);
     schemas[name].properties!.groups = { type: 'array', items: hubNamespaceGroup };
   }
+}
+
+/**
+ * The collection version search describes some fields more narrowly than the
+ * API returns them (`CollectionVersionSearchListResponse.ts`): a repository
+ * without a signing key has a `null` `gpgkey`, and a version's `contents` is
+ * the list of its plugins and roles.
+ */
+function fixHubCollectionSearch(document: OpenApiDocument) {
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  const gpgkey = schemas.RepositoryResponse?.properties?.gpgkey;
+  if (gpgkey?.type !== 'string' || gpgkey.nullable) {
+    throw new Error('RepositoryResponse.gpgkey is no longer a non-null string');
+  }
+  gpgkey.nullable = true;
+  const summary = schemas.CollectionSummaryResponse?.properties;
+  if (summary?.contents?.type !== 'object') {
+    throw new Error('CollectionSummaryResponse.contents is no longer an object');
+  }
+  summary.contents = { type: 'array', items: { type: 'object' }, readOnly: true };
+}
+
+function patchHubContracts(document: OpenApiDocument) {
+  fixHubNamespaceGroups(document);
+  fixHubCollectionSearch(document);
 }
