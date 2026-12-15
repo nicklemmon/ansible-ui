@@ -11106,12 +11106,12 @@ export interface components {
     ImportTaskDetailResponse: {
       /** Format: date-time */
       created_at: string;
-      error: Record<string, never>;
+      error: Record<string, never> | null;
       /** Format: date-time */
       finished_at: string;
       /** Format: uuid */
       id: string;
-      messages: Record<string, never>;
+      messages: Record<string, never>[];
       name: string;
       namespace: string;
       /** Format: date-time */
