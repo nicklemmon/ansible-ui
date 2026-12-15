@@ -41,7 +41,7 @@ test.describe('Platform teams', () => {
     await page.getByText('Create team', { exact: true }).first().click();
     await expect(page.getByRole('heading', { name: 'Create team' })).toBeVisible();
     await page.getByLabel('Name').fill('Release managers');
-    await page.getByLabel('Description').fill('Ship it');
+    await page.getByRole('textbox', { name: 'Description' }).fill('Ship it');
     await page.getByLabel('Organization').click();
     const menu = page.locator('.pf-v6-c-menu__content');
     await menu.getByLabel('Search input').fill('Engineering');
