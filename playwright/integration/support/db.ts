@@ -227,9 +227,17 @@ function fieldPredicate(key: string, value: string, records: MockRecord[]): Pred
   return negate ? (record) => !matches(record) : matches;
 }
 
+/**
+ * A related field stored as its id (`execution_environment: 1`) matches an
+ * `<field>__id` lookup on that id, as in Django.
+ */
+const isStoredId = (current: unknown, segment: string) =>
+  segment === 'id' && (typeof current === 'number' || typeof current === 'string');
+
 function hasPath(record: Record<string, unknown>, path: string[]) {
   let current: unknown = record;
   for (const segment of path) {
+    if (isStoredId(current, segment)) continue;
     if (!current || typeof current !== 'object' || !(segment in current)) return false;
     current = (current as Record<string, unknown>)[segment];
   }
@@ -239,6 +247,7 @@ function hasPath(record: Record<string, unknown>, path: string[]) {
 function valueAt(record: Record<string, unknown>, path: string[]): unknown {
   let current: unknown = record;
   for (const segment of path) {
+    if (isStoredId(current, segment)) continue;
     if (!current || typeof current !== 'object') return undefined;
     current = (current as Record<string, unknown>)[segment];
   }
