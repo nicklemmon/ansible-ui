@@ -1,4 +1,4 @@
-import { HttpResponse, type AnyHandler } from 'msw';
+import { HttpResponse, http, type AnyHandler } from 'msw';
 import type { MockDb } from '../db';
 import {
   buildEdaProject,
@@ -6,6 +6,7 @@ import {
   type EdaCredentialCreate,
   type EdaCredentialType,
   maskSecretInputs,
+  buildControllerOrganization,
   buildGatewayOrganization,
   buildInventory,
   type ControllerJobTemplate,
@@ -64,13 +65,67 @@ export const collections = {
 
 const emptyPage = { count: 0, next: null, previous: null, results: [] };
 
+/** The Controller organization synced from a gateway organization, by `ansible_id`. */
+function controllerTwin(db: MockDb, gatewayId: string) {
+  const organization = db.get<PlatformOrganizationRecord>(
+    collections.gatewayOrganizations,
+    gatewayId
+  );
+  const ansibleId = organization?.summary_fields.resource?.ansible_id;
+  return db
+    .all<ControllerOrganizationRecord>(collections.controllerOrganizations)
+    .find((item) => ansibleId && item.summary_fields?.resource?.ansible_id === ansibleId);
+}
+
+type PlatformOrganizationRecord = ReturnType<typeof buildGatewayOrganization>;
+type ControllerOrganizationRecord = {
+  id: number;
+  summary_fields?: { resource?: { ansible_id?: string } };
+};
+
 export function resourceHandlers(db: MockDb): AnyHandler[] {
   return [
     // Gateway
+    // Gateway organizations sync to Controller, as the resource server does: a new
+    // organization gets a Controller twin sharing its `ansible_id`, renames
+    // follow, and deletes remove it.
+    http.patch('/api/gateway/v1/organizations/:id/', async ({ params, request }) => {
+      const { name } = (await request.clone().json()) as { name?: string };
+      const twin = controllerTwin(db, String(params.id));
+      if (twin && name) {
+        db.update<ControllerOrganizationRecord & { name: string }>(
+          collections.controllerOrganizations,
+          twin.id,
+          { name }
+        );
+      }
+      return undefined;
+    }),
+    http.delete('/api/gateway/v1/organizations/:id/', ({ params }) => {
+      const twin = controllerTwin(db, String(params.id));
+      if (twin) db.remove(collections.controllerOrganizations, twin.id);
+      return undefined;
+    }),
     ...restCollection(db, {
       collection: collections.gatewayOrganizations,
       path: '/api/gateway/v1/organizations/',
-      create: (body, id) => ({ ...buildGatewayOrganization({ id }), ...body, id }),
+      create: (body, id) => {
+        const organization = { ...buildGatewayOrganization({ id }), ...body, id };
+        const ansibleId = organization.summary_fields.resource?.ansible_id;
+        db.insert(
+          collections.controllerOrganizations,
+          buildControllerOrganization({
+            id: db.allocateId(),
+            name: organization.name,
+            opa_query_path: null,
+            summary_fields: {
+              user_capabilities: { edit: true, delete: true },
+              resource: { ansible_id: ansibleId, resource_type: 'shared.organization' },
+            },
+          } as never)
+        );
+        return organization;
+      },
     }),
 
     // Controller: unified templates are a read-only union of both template types.
@@ -102,7 +157,9 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     ...restCollection(db, {
       collection: collections.controllerOrganizations,
       path: '/api/controller/v2/organizations/',
-      methods: ['list', 'retrieve'],
+      methods: ['list', 'retrieve', 'update'],
+      // The platform organization pages find the Controller twin by ansible id.
+      filterLookups: { resource__ansible_id: 'summary_fields__resource__ansible_id' },
     }),
 
     // Controller organization relations used by the platform organization pages
