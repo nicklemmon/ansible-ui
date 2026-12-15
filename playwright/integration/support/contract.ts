@@ -95,6 +95,15 @@ function getContract(service: OpenApiService) {
   return contract;
 }
 
+/**
+ * Builds every service contract up front. Building one takes several seconds,
+ * so doing it lazily on a worker's first mocked response can push that test's
+ * first assertion past its timeout.
+ */
+export async function preloadContracts() {
+  await Promise.all(servicePrefixes.map(([, service]) => getContract(service)));
+}
+
 async function buildContract(service: OpenApiService): Promise<ServiceContract> {
   const document = await loadOpenApiSpec(service);
   const matchers = Object.keys(document.paths)
