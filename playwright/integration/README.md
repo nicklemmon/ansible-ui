@@ -214,6 +214,9 @@ Current specs (migration progress from the live suite is tracked in
 - Hub remote registries: card, list and table views with bulk delete, sync
   status, indexing (offered only for registry.redhat.io), create, delete and
   edit.
+- Hub repositories: create (details show labels, remote and retained versions),
+  edit with a pipeline label and a remote, delete (and the disabled delete of a
+  protected repository), sync from the list, and copying the CLI configuration.
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
