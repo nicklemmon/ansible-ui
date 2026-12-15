@@ -42,7 +42,7 @@ export EDA_SERVER='http://localhost:8000'
 export HUB_SERVER='http://localhost:5001'
 ```
 
-Prerequisites: Node.js 20+ (`engines` in `package.json`). Live UI is typically `https://localhost:4100`.
+Prerequisites: Node.js 24+ (`engines` in `package.json`, `.nvmrc`). Live UI is typically `https://localhost:4100`.
 
 ### Test structure
 
@@ -50,7 +50,7 @@ Always use at least one top-level `describe` block:
 
 ```typescript
 import { test, expect } from '@playwright/test';
-import { setupBefore, setupAfter } from '../../commands/setup';
+import { setupBefore, setupAfter } from '@ansible/playwright/commands/setup';
 
 test.beforeEach(setupBefore({ path: '/your/path' }));
 test.afterEach(setupAfter);
@@ -68,7 +68,8 @@ test.describe('Feature Name - Description', () => {
 | ------------------- | ---------------------------------------------------------------------------------- |
 | **Unit**            | Pure logic/functions, no DOM, mock dependencies, milliseconds (Vitest)             |
 | **Component**       | Units together, mocked APIs, Vitest, UI/form behavior; don't mock unless necessary |
-| **Integration**     | Live API, no mocking; API interaction (RBAC, job execution, DB)                    |
+| **Integration**     | Playwright + MSW (`playwright/integration`): production build, API fully mocked    |
+| **Live E2E**        | Live API, no mocking; API interaction (RBAC, job execution, DB)                    |
 | **User acceptance** | Full user flows spanning resources (create template → run job → verify output)     |
 
 ### Isolation and test data
