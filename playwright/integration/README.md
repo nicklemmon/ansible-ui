@@ -202,7 +202,9 @@ Current specs (migration progress from the live suite is tracked in
   rule audits, so the overview page and the About modal render.
 - Inherited access: `role_user_access` adds an `indirect` Team Member
   assignment for each member of a team that holds a role on the object, so
-  resource User Access tabs show inherited access.
+  resource User Access tabs show inherited access. One user's
+  `role_user_access/.../<ansible_id>/` lists their team memberships with the
+  team's role as the intermediary role, for the Manage roles page.
 - Controller templates (list, delete); inventories (list, details, create with
   all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
   edit, delete) and constructed inventories (create, delete, input inventory

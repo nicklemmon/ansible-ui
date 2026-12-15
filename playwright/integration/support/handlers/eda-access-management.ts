@@ -181,6 +181,46 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
   };
 
   /**
+   * One user's Team Member assignments on the teams that hold a role on the object;
+   * each names the team's role on the object as its intermediary role.
+   */
+  const teamRolesOnObject = (params: Record<string, unknown>) => {
+    const user = byAnsibleId<PlatformUser & MockRecord>(gatewayUsers, String(params.ansible_id));
+    if (!user) return [];
+    const teamRoles = db
+      .all<GatewayRoleTeamAssignment>(gatewayRoleTeamAssignments)
+      .filter(
+        (assignment) =>
+          assignment.content_type === params.model_name &&
+          assignment.object_id === String(params.pk)
+      );
+    return teamAssignments('Team Member')
+      .filter((membership) => membership.user === user.id)
+      .flatMap((membership) =>
+        teamRoles
+          .filter((teamRole) => String(teamRole.team) === String(membership.object_id))
+          .map((teamRole) => ({
+            ...membership,
+            intermediary_roles: [
+              {
+                role_definition: {
+                  name: (teamRole.summary_fields.role_definition as { name: string }).name,
+                  url: db.get<PlatformRbacRole & MockRecord>(
+                    gatewayRoleDefinitions,
+                    teamRole.role_definition
+                  )?.url,
+                },
+              },
+            ],
+            summary_fields: {
+              ...membership.summary_fields,
+              content_object: teamRole.summary_fields.team,
+            },
+          }))
+      );
+  };
+
+  /**
    * Adds an `indirect` Team Member assignment for each user who belongs to a team
    * holding a role on the object; the access tables show it as inherited access.
    */
@@ -380,9 +420,11 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
       )
     ),
     // One user's roles on an object through their teams, shown on the Manage
-    // roles pages; no test gives a user team roles.
-    http.get('/api/controller/v2/role_user_access/:model_name/:pk/:ansible_id/', () =>
-      HttpResponse.json(emptyPage)
+    // roles pages.
+    http.get(
+      '/api/controller/v2/role_user_access/:model_name/:pk/:ansible_id/',
+      ({ params, request }) =>
+        HttpResponse.json(db.paginate(teamRolesOnObject(params), new URL(request.url)))
     ),
     // Team membership is a `Team Member` or `Team Admin` role on the team.
     http.get('/api/gateway/v1/teams/:id/users/', ({ params, request }) =>
@@ -417,9 +459,11 @@ export function accessManagementHandlers(db: MockDb): AnyHandler[] {
     // shown on the user pages; none in these tests.
     http.get('/api/gateway/v1/users/:id/organizations/', () => HttpResponse.json(emptyPage)),
     http.get('/api/gateway/v1/users/:id/authenticators/', () => HttpResponse.json(emptyPage)),
-    // The Hub User Access tabs read the gateway's list; one user's team roles stay empty.
-    http.get('/api/gateway/v1/role_user_access/:model_name/:pk/:ansible_id/', () =>
-      HttpResponse.json(emptyPage)
+    // The Hub User Access tabs read the gateway's list.
+    http.get(
+      '/api/gateway/v1/role_user_access/:model_name/:pk/:ansible_id/',
+      ({ params, request }) =>
+        HttpResponse.json(db.paginate(teamRolesOnObject(params), new URL(request.url)))
     ),
     http.get('/api/gateway/v1/role_user_access/:model_name/:pk/', ({ params, request }) =>
       HttpResponse.json(
