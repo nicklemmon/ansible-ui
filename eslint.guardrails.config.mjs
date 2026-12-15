@@ -25,7 +25,12 @@ export default [
     ],
   },
   {
-    files: ['frontend/**/*.{ts,tsx}', 'platform/**/*.{ts,tsx}', 'framework/**/*.{ts,tsx}'],
+    files: [
+      'frontend/**/*.{ts,tsx}',
+      'platform/**/*.{ts,tsx}',
+      'framework/**/*.{ts,tsx}',
+      'playwright/integration/**/*.ts',
+    ],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {

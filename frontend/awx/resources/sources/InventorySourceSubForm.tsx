@@ -56,7 +56,7 @@ export function InventorySourceSubForm({ sourceTypeValues }: { sourceTypeValues:
     async function handleFetchProject() {
       if (project?.id) {
         const sourceProject = await requestGet<Project>(
-          awxAPI`/projects/${project?.id?.toString()}`
+          awxAPI`/projects/${project?.id?.toString()}/`
         );
 
         setAllowOverride(sourceProject.allow_override ?? false);

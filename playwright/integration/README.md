@@ -58,6 +58,13 @@ cache key is a hash of the UI sources (`frontend`, `framework`, `platform`,
 the build. The Chromium job also runs `integration:check`. On failure, the HTML report,
 traces, and screenshots are uploaded as the `integration-report-<browser>` artifact.
 
+### Lint
+
+The repository ESLint config adds two rules for this folder: mocks may not
+answer with `HttpResponse.redirect` (WebKit cannot fulfill a mocked redirect),
+and `test.skip` and `test.fixme` need a condition and a reason. The advisory
+guardrails (`npm run eslint:guardrails`) cover this folder too.
+
 ## How a test works
 
 ```ts
