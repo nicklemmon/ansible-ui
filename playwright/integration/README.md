@@ -184,6 +184,10 @@ Current specs (migration progress from the live suite is tracked in
   `Organization Admin`. Assignments accept `team_ansible_id` and
   `object_ansible_id`, and assigning a role that is already held returns the
   existing assignment, as the gateway does.
+- Platform authentication methods: `support/handlers/platform-authenticators.ts`
+  serves plugin schemas for Local, LDAP, Azure AD, GitHub, Google OAuth and
+  TACACS+, authenticator and map CRUD, masked secrets, and the gateway's
+  clean-text validation of map triggers.
 - Controller templates (list, delete); inventories (list, details, create with
   all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
   edit, delete) and constructed inventories (create, delete, input inventory
