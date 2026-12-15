@@ -170,6 +170,10 @@ Current specs (migration progress from the live suite is tracked in
 [MIGRATION.md](MIGRATION.md)):
 
 - Platform organizations: list, filter, pagination, delete, details, create wizard.
+- Platform team membership: team users and administrators, and a user's teams.
+  Membership is a `Team Member` or `Team Admin` role assignment on the team;
+  `teams/{id}/users/`, `teams/{id}/admins/` and `users/{id}/teams/` are
+  derived from those assignments.
 - Controller templates (list, delete); inventories (list, details, create with
   all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
   edit, delete) and constructed inventories (create, delete, input inventory
