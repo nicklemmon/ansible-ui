@@ -67647,6 +67647,13 @@ export interface operations {
           'application/json': components['schemas']['NotificationTemplate'];
         };
       };
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   api_organizations_notification_templates_error_list: {
@@ -67704,6 +67711,13 @@ export interface operations {
         content: {
           'application/json': components['schemas']['NotificationTemplate'];
         };
+      };
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -67763,6 +67777,13 @@ export interface operations {
           'application/json': components['schemas']['NotificationTemplate'];
         };
       };
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   api_organizations_notification_templates_success_list: {
@@ -67820,6 +67841,13 @@ export interface operations {
         content: {
           'application/json': components['schemas']['NotificationTemplate'];
         };
+      };
+      /** @description The object was associated or disassociated. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

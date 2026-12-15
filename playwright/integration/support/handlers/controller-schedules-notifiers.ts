@@ -20,6 +20,8 @@ export const schedulesNotifiersCollections = {
   controllerSchedules: 'controller.schedules',
   controllerSystemJobTemplates: 'controller.system_job_templates',
   controllerNotificationTemplates: 'controller.notification_templates',
+  /** Organization notifier links: `{ organization, notifier, event }`. */
+  controllerOrganizationNotifiers: 'controller.organization_notifiers',
   /** Survey specs keyed by job template id. */
   controllerSurveySpecs: 'controller.survey_specs',
 } as const;
@@ -137,6 +139,52 @@ function maskNotificationSecrets(type: string | null | undefined, configuration:
  * jobs), management jobs (`system_job_templates`), and notifiers
  * (`notification_templates`).
  */
+interface OrganizationNotifier {
+  id: number;
+  organization: number;
+  notifier: number;
+  event: string;
+}
+
+/** An organization's notifiers for one event, toggled from its Notifications tab. */
+function organizationNotifierHandlers(db: MockDb): AnyHandler[] {
+  const links = schedulesNotifiersCollections.controllerOrganizationNotifiers;
+  return (['started', 'success', 'error', 'approvals'] as const).flatMap((event) => {
+    const path = `/api/controller/v2/organizations/{id}/notification_templates_${event}/` as const;
+    const linksFor = (organization: number) =>
+      db
+        .all<OrganizationNotifier>(links)
+        .filter((link) => link.organization === organization && link.event === event);
+    return [
+      controller.get(path, ({ params, request, response }) => {
+        const enabled = new Set(linksFor(Number(params.id)).map((link) => link.notifier));
+        const notifiers = db
+          .all<ControllerNotificationTemplate>(
+            schedulesNotifiersCollections.controllerNotificationTemplates
+          )
+          .filter((notifier) => enabled.has(notifier.id));
+        return response(200).json(db.paginate(notifiers, new URL(request.url)));
+      }),
+      controller.post(path, async ({ params, request }) => {
+        const body = ((await request.json()) ?? {}) as { id?: number; disassociate?: boolean };
+        const organization = Number(params.id);
+        const existing = linksFor(organization).filter((link) => link.notifier === body.id);
+        if (body.disassociate) {
+          existing.forEach((link) => db.remove(links, link.id));
+        } else if (!existing.length && body.id !== undefined) {
+          db.insert<OrganizationNotifier>(links, {
+            id: db.allocateId(),
+            organization,
+            notifier: body.id,
+            event,
+          });
+        }
+        return new HttpResponse(null, { status: 204 });
+      }),
+    ];
+  });
+}
+
 export function schedulesNotifiersHandlers(db: MockDb): AnyHandler[] {
   const {
     controllerSchedules,
@@ -173,6 +221,7 @@ export function schedulesNotifiersHandlers(db: MockDb): AnyHandler[] {
   });
 
   return [
+    ...organizationNotifierHandlers(db),
     // Schedules. The collection routes come last: `/schedules/:id/` would
     // also match `zoneinfo`.
     controller.untyped.get('/api/controller/v2/schedules/zoneinfo/', () =>

@@ -94,7 +94,7 @@ test.describe('Hub collection details', () => {
     expect((await modify).postDataJSON()).toMatchObject({
       remove_content_units: [tools.collection_version.pulp_href],
     });
-    expect(locations(mockDb)).toEqual(['acme.tools 1.0.0 @ community']);
+    await expect.poll(() => locations(mockDb)).toEqual(['acme.tools 1.0.0 @ community']);
   });
 
   test('should delete the entire collection from the system', async ({ page, mockDb }) => {
@@ -108,7 +108,7 @@ test.describe('Hub collection details', () => {
     );
     await kebabActionAndConfirm(page, 'delete-entire-collection-from-system');
     await remove;
-    expect(locations(mockDb)).toEqual([]);
+    await expect.poll(() => locations(mockDb)).toEqual([]);
   });
 
   test('should copy a version to another repository', async ({ page, mockDb }) => {
