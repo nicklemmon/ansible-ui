@@ -205,6 +205,11 @@ Current specs (migration progress from the live suite is tracked in
   resource User Access tabs show inherited access. One user's
   `role_user_access/.../<ansible_id>/` lists their team memberships with the
   team's role as the intermediary role, for the Manage roles page.
+- Hub signing: `test.use({ handlers: [hubSigningHandler] })` turns on the
+  signing feature flags and names the signing services in the Hub settings.
+  `POST _ui/v1/collection_signing/` and the container repository `sign/`
+  mark the records signed and return a completed task. `specs.ts` documents
+  the 202 the collection signing endpoints return.
 - Controller templates (list, delete); inventories (list, details, create with
   all fields, edit, duplicate, delete, bulk delete), smart inventories (create,
   edit, delete) and constructed inventories (create, delete, input inventory

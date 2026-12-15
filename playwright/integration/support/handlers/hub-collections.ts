@@ -91,11 +91,70 @@ const handledParams = [
 ];
 
 /**
+ * A Hub with a collection signing service: the feature flags and settings that
+ * show the Sign actions. Use with `test.use({ handlers: [hubSigningHandler] })`.
+ */
+export const hubSigningHandler = http.get(
+  /\/api\/galaxy\/_ui\/v1\/(feature-flags|settings)\/$/,
+  ({ request }) =>
+    HttpResponse.json(
+      new URL(request.url).pathname.endsWith('/settings/')
+        ? {
+            GALAXY_COLLECTION_SIGNING_SERVICE: 'ansible-default',
+            GALAXY_CONTAINER_SIGNING_SERVICE: 'container-default',
+          }
+        : {
+            display_repositories: true,
+            display_signatures: true,
+            can_create_signatures: true,
+            can_upload_signatures: false,
+            require_upload_signatures: false,
+            collection_signing: true,
+            collection_auto_sign: false,
+            signatures_enabled: true,
+            execution_environments: true,
+            container_signing: true,
+          }
+    )
+);
+
+/**
  * Collection versions: the cross-repository search that backs the collection,
  * approval and namespace pages, and Pulp's move and copy of versions between
  * repositories (approve, reject and copy to repository).
  */
 export function hubCollectionHandlers(db: MockDb): AnyHandler[] {
+  /**
+   * Signs a collection, or one version of it, in the repository the distribution
+   * serves.
+   */
+  const sign = async (request: Request) => {
+    const body = (await request.json()) as {
+      distro_base_path: string;
+      namespace: string;
+      collection: string;
+      version?: string;
+    };
+    const distribution = db
+      .all<HubDistribution>(hubDistributions)
+      .find((item) => item.base_path === body.distro_base_path);
+    if (!distribution) return HttpResponse.json({ detail: 'Not found.' }, { status: 404 });
+    for (const item of db.all<HubCollectionVersion>(hubCollectionVersions)) {
+      const { collection_version: cv } = item;
+      if (
+        item.repository.pulp_href === distribution.repository &&
+        cv.namespace === body.namespace &&
+        cv.name === body.collection &&
+        (!body.version || cv.version === body.version)
+      ) {
+        db.update(hubCollectionVersions, item.id, {
+          is_signed: true,
+        } as Partial<HubCollectionVersion>);
+      }
+    }
+    return acceptedTask();
+  };
+
   /** Moves or copies the versions named by href from one repository to others. */
   const transfer = async (request: Request, sourceId: string, move: boolean) => {
     const source = db.get<HubRepository>(hubRepositories, sourceId);
@@ -141,6 +200,7 @@ export function hubCollectionHandlers(db: MockDb): AnyHandler[] {
   };
 
   return [
+    http.post('/api/galaxy/_ui/v1/collection_signing/', ({ request }) => sign(request)),
     http.get('/api/galaxy/v3/plugin/ansible/search/collection-versions/', ({ request }) => {
       const url = new URL(request.url);
       const matches = search(db.all<HubCollectionVersion>(hubCollectionVersions), url);

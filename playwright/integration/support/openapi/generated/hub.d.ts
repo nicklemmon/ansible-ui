@@ -14509,6 +14509,17 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The signing task. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            task: string;
+          };
+        };
+      };
     };
   };
   '_api__ui_v1_collection_signing_{path}_api__ui_v1_collection_signing_sign': {
@@ -14528,6 +14539,17 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description The signing task. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            task: string;
+          };
+        };
       };
     };
   };
@@ -14549,6 +14571,17 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description The signing task. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            task: string;
+          };
+        };
       };
     };
   };
@@ -14572,6 +14605,17 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The signing task. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            task: string;
+          };
+        };
+      };
     };
   };
   '_api__ui_v1_collection_signing_{path}_{namespace}_{collection}_{version}_api__ui_v1_collection_signing_sign': {
@@ -14594,6 +14638,17 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description The signing task. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            task: string;
+          };
+        };
       };
     };
   };
