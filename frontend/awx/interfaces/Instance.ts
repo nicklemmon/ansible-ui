@@ -1,5 +1,7 @@
 export interface Instance {
   peers?: number[];
+  /** Ids of the instances that peer to one of this instance's receptor addresses. */
+  reverse_peers?: number[];
   peers_from_control_nodes: boolean;
   instance_type: string;
   instance_state: string;

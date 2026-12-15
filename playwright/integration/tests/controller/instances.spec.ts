@@ -167,17 +167,17 @@ test.describe('Controller instances', () => {
       });
   });
 
-  test('should associate and disassociate peers', async ({ page, mockDb, browserName }) => {
-    // The picker's `/instances` request (no trailing slash) is mocked as a 301,
-    // which WebKit cannot fulfill. In Chromium the redirected request fails, so
-    // the picker never loads instances; the test relies on that.
-    test.skip(browserName === 'webkit', 'WebKit cannot fulfill a mocked redirect.');
+  test('should associate and disassociate peers', async ({ page, mockDb }) => {
+    // exec-3 already peers to exec-1, so exec-1 cannot peer back to it.
+    mockDb.update<ControllerInstance>(instances, 3, { peers: [1] });
     await page.goto(`${listUrl}/1/peers`);
     await expect(page.getByRole('heading', { name: 'No peers found' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Associate peers' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('Select peer addresses')).toBeVisible();
+    await expect(dialog.getByRole('row').filter({ hasText: 'exec-2.example.com' })).toBeVisible();
+    await expect(dialog.getByRole('row').filter({ hasText: 'exec-3.example.com' })).toHaveCount(0);
     await dialog
       .getByRole('row')
       .filter({ hasText: 'exec-2.example.com' })

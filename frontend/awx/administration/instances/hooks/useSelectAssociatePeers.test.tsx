@@ -1,4 +1,5 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { render, renderHook, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { usePeerInstanceModal } from './useSelectAssociatePeers';
 
@@ -16,14 +17,19 @@ vi.mock('@ansible/ansible-ui-framework', async () => {
   };
 });
 
-vi.mock('../../../common/useAwxView', () => ({
-  useAwxView: () => ({ data: [], error: undefined, isLoading: false }),
+const mockUseAwxView = vi.fn((_options: { queryParams?: Record<string, unknown> }) => ({
+  data: [],
+  error: undefined,
+  isLoading: false,
 }));
-vi.mock('../../../common/useAwxGetAllPages', () => ({
-  useAwxGetAllPages: () => ({ results: [] }),
+vi.mock('../../../common/useAwxView', () => ({
+  useAwxView: (options: { queryParams?: Record<string, unknown> }) => mockUseAwxView(options),
+}));
+const mockInstance = vi.hoisted(() => ({
+  current: { id: 1, peers: [] as number[], reverse_peers: [] as number[], managed: false },
 }));
 vi.mock('@ansible/common-ui/crud/useGet', () => ({
-  useGetItem: () => ({ data: { id: 1, peers: [], managed: false } }),
+  useGetItem: () => ({ data: mockInstance.current }),
 }));
 vi.mock('./usePeersColumns', () => ({
   usePeersColumns: () => [{ header: 'Instance name' }, { header: 'Address' }],
@@ -51,5 +57,21 @@ describe('usePeerInstanceModal', () => {
 
     result.current(undefined);
     await waitFor(() => expect(mockPopDialog).toHaveBeenCalled());
+  });
+
+  it('offers addresses except its own, its reverse peers, and its current peers', async () => {
+    mockInstance.current = { id: 1, peers: [7], reverse_peers: [3, 4], managed: false };
+    const { result } = renderHook(() => usePeerInstanceModal());
+    result.current({ instanceId: '1', onPeer: vi.fn() });
+    await waitFor(() => expect(mockPushDialog).toHaveBeenCalled());
+
+    render(mockPushDialog.mock.calls.at(-1)?.[0] as ReactElement);
+
+    expect(mockUseAwxView.mock.calls.at(-1)?.[0].queryParams).toEqual({
+      is_internal: 'false',
+      order_by: 'address',
+      not__instance: ['1', '3', '4'],
+      not__id__in: ['7'],
+    });
   });
 });
