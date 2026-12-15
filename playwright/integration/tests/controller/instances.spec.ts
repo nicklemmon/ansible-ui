@@ -11,6 +11,7 @@ import {
   infrastructureCollections,
   k8sSettingsHandler,
 } from '../../support/handlers/controller-infrastructure';
+import { setSwitch } from '../../support/switches';
 
 const {
   controllerInstances: instances,
@@ -230,9 +231,8 @@ test.describe('Controller instance group instances', () => {
       expect.objectContaining({ instance_group: 7, instance: 1 }),
     ]);
     const instanceRow = page.getByRole('row').filter({ hasText: 'exec-1.example.com' });
-    const toggle = instanceRow.getByRole('switch', { name: 'Click to disable instance' });
-    await toggle.focus();
-    await page.keyboard.press('Space');
+    const toggle = instanceRow.getByRole('switch', { name: /Click to (enable|disable) instance/ });
+    await setSwitch(page, toggle, false);
 
     await expect.poll(() => mockDb.get<ControllerInstance>(instances, 1)?.enabled).toBe(false);
     await expect(
