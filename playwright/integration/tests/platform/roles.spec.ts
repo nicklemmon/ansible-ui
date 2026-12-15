@@ -38,7 +38,7 @@ async function fillCreateForm(
   await page.getByText('Create role', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Create role' })).toBeVisible();
   await page.getByRole('textbox', { name: 'Name' }).fill(options.name);
-  await page.getByLabel('Description').fill(options.description);
+  await page.getByRole('textbox', { name: 'Description' }).fill(options.description);
   await page.getByTestId('content-type').click();
   await page
     .getByRole('option')
@@ -157,7 +157,7 @@ test.describe('Platform role editing', () => {
     await page.goto(`${listUrl}/21`);
     await page.getByRole('link', { name: 'Edit role' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Auditor');
-    await page.getByLabel('Description').fill('New description');
+    await page.getByRole('textbox', { name: 'Description' }).fill('New description');
     await page.getByRole('button', { name: 'Save role' }).click();
     await expect(page.getByRole('heading', { name: 'Auditor' })).toBeVisible();
     await expect(page.locator('#description')).toHaveText('New description');
@@ -197,7 +197,7 @@ test.describe('Platform role editing', () => {
       .getByRole('link', { name: 'Edit role' })
       .click();
     await expect(page).toHaveURL(/\/access\/roles\/21\/edit/);
-    await page.getByLabel('Description').fill('New description');
+    await page.getByRole('textbox', { name: 'Description' }).fill('New description');
     await page.getByRole('button', { name: 'Save role' }).click();
     await page.goto(listUrl);
     await expect(page.getByRole('row').filter({ hasText: 'Viewer' })).toContainText(
