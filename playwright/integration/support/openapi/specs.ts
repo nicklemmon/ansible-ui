@@ -150,7 +150,9 @@ const edaObjectFields: Record<string, Record<string, SchemaObject>> = {
  * Activation operations the API serves and the UI calls, but the committed
  * EDA spec omits: editing an activation (`PATCH /activations/{id}/`, used by
  * the edit form) and duplicating it (`POST /activations/{id}/copy/`). Both
- * return the activation detail.
+ * return the activation detail. Also the resource User Access tab's list
+ * (`GET /role_user_access/{model_name}/{pk}/`, `ResourceUserAccess.tsx`): users
+ * with a role on one object, each with the roles they hold on it.
  */
 const edaMissingOperations: Record<string, Record<string, unknown>> = {
   '/api/eda/v1/activations/{id}/': {
@@ -169,6 +171,27 @@ const edaMissingOperations: Record<string, Record<string, unknown>> = {
           description: 'Return the updated activation.',
           content: {
             'application/json': { schema: { $ref: '#/components/schemas/ActivationRead' } },
+          },
+        },
+      },
+    },
+  },
+  '/api/eda/v1/role_user_access/{model_name}/{pk}/': {
+    get: {
+      operationId: 'role_user_access_list',
+      parameters: [
+        { in: 'path', name: 'model_name', schema: { type: 'string' }, required: true },
+        { in: 'path', name: 'pk', schema: { type: 'string' }, required: true },
+        { in: 'query', name: 'page', schema: { type: 'integer' } },
+        { in: 'query', name: 'page_size', schema: { type: 'integer' } },
+      ],
+      responses: {
+        '200': {
+          description: 'Users with a role on the object.',
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/PaginatedRoleUserAccessList' },
+            },
           },
         },
       },
@@ -201,6 +224,71 @@ const edaMissingOperations: Record<string, Record<string, unknown>> = {
   },
 };
 
+/**
+ * Schemas for the operations above. `RoleUserAccess` describes the fields the
+ * UI declares (`frontend/common/access/interfaces/UserRoleAccess.ts`); the ones
+ * the User Access tab does not need to render a row are optional.
+ */
+const edaMissingSchemas: Record<string, SchemaObject> = {
+  RoleUserAccess: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', readOnly: true },
+      url: { type: 'string' },
+      related: {
+        type: 'object',
+        // The "Manage roles" row action reads the model, object, and user
+        // ansible_id from the last segments of `details`.
+        properties: { details: { type: 'string' } },
+      },
+      username: { type: 'string' },
+      first_name: { type: 'string' },
+      last_name: { type: 'string' },
+      is_superuser: { type: 'boolean' },
+      object_role_assignments: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+            type: { type: 'string' },
+            role_definition: {
+              type: 'object',
+              properties: {
+                id: { type: 'integer' },
+                name: { type: 'string' },
+                url: { type: 'string' },
+              },
+              required: ['name'],
+            },
+          },
+          required: ['role_definition'],
+        },
+      },
+    },
+    required: [
+      'id',
+      'username',
+      'first_name',
+      'last_name',
+      'is_superuser',
+      'object_role_assignments',
+    ],
+  },
+  PaginatedRoleUserAccessList: {
+    type: 'object',
+    properties: {
+      count: { type: 'integer' },
+      next: { type: 'string', nullable: true },
+      previous: { type: 'string', nullable: true },
+      page_size: { type: 'integer', nullable: true },
+      page: { type: 'integer', nullable: true },
+      results: { type: 'array', items: { $ref: '#/components/schemas/RoleUserAccess' } },
+    },
+    required: ['count', 'results'],
+  },
+};
+
 function addEdaMissingOperations(document: OpenApiDocument) {
   // A partial update takes any subset of the create fields, so its body is
   // `ActivationCreate` without the required list.
@@ -211,6 +299,10 @@ function addEdaMissingOperations(document: OpenApiDocument) {
   }
   const { required: _required, ...patchedActivationCreate } = schemas.ActivationCreate;
   schemas.PatchedActivationCreate = patchedActivationCreate;
+  for (const [name, schema] of Object.entries(edaMissingSchemas)) {
+    if (schemas[name]) throw new Error(`EDA spec already defines ${name}; remove the patch`);
+    schemas[name] = schema;
+  }
   for (const [specPath, operations] of Object.entries(edaMissingOperations)) {
     const item = (document.paths[specPath] ??= {});
     for (const [method, operation] of Object.entries(operations)) {

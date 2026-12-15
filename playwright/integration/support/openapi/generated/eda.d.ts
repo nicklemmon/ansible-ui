@@ -784,6 +784,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/eda/v1/role_user_access/{model_name}/{pk}/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['role_user_access_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/eda/v1/role_user_assignments/': {
     parameters: {
       query?: never;
@@ -2068,6 +2084,14 @@ export interface components {
       previous?: string | null;
       results?: components['schemas']['RoleTeamAssignment'][];
     };
+    PaginatedRoleUserAccessList: {
+      count: number;
+      next?: string | null;
+      page?: number | null;
+      page_size?: number | null;
+      previous?: string | null;
+      results: components['schemas']['RoleUserAccess'][];
+    };
     PaginatedRoleUserAssignmentList: {
       /** @example 123 */
       count?: number;
@@ -2668,6 +2692,26 @@ export interface components {
        * @description Resource id of the team who will receive permissions from this assignment. Alternative to team field.
        */
       team_ansible_id?: string;
+    };
+    RoleUserAccess: {
+      first_name: string;
+      readonly id: number;
+      is_superuser: boolean;
+      last_name: string;
+      object_role_assignments: {
+        id?: number;
+        role_definition: {
+          id?: number;
+          name: string;
+          url?: string;
+        };
+        type?: string;
+      }[];
+      related?: {
+        details?: string;
+      };
+      url?: string;
+      username: string;
     };
     RoleUserAssignment: {
       /**
@@ -4760,6 +4804,32 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  role_user_access_list: {
+    parameters: {
+      query?: {
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path: {
+        model_name: string;
+        pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Users with a role on the object. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedRoleUserAccessList'];
+        };
       };
     };
   };
