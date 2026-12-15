@@ -29,6 +29,7 @@ import { credentialTypeHandlers } from './eda-credential-types';
 import { decisionEnvironmentHandlers } from './eda-decision-environments';
 import { eventStreamHandlers } from './eda-event-streams';
 import { rulebookActivationsHandlers } from './eda-rulebook-activations';
+import { hubNamespaceHandlers } from './hub-namespaces';
 
 /**
  * Default resource handlers backed by `MockDb`. Collections start empty, so
@@ -111,6 +112,7 @@ export function resourceHandlers(db: MockDb): AnyHandler[] {
     ...hostsGroupsHandlers(db),
     ...infrastructureHandlers(db),
     ...administrationHandlers(db),
+    ...hubNamespaceHandlers(db),
     ...accessManagementHandlers(db),
     ...credentialTypeHandlers(db),
     ...decisionEnvironmentHandlers(db),
