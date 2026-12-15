@@ -32,6 +32,7 @@ import styled from 'styled-components';
 import { Scrollable } from '../components/Scrollable';
 import { useOverridableState } from '../components/useOverridableState';
 import { getID } from '../hooks/useID';
+import { getMenuAppendTarget } from './getMenuAppendTarget';
 import { PageSelectOption } from './PageSelectOption';
 
 export interface PageSingleSelectProps<ValueT> {
@@ -265,6 +266,8 @@ export function PageSingleSelect<
   );
 
   const searchRef = useRef<HTMLInputElement>(null);
+  // PatternFly types the select toggle ref as a button ref.
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) {
       setSearchValue('');
@@ -325,9 +328,9 @@ export function PageSingleSelect<
         onSelect={onSelectHandler}
         isOpen={open}
         onOpenChange={setOpen}
-        toggle={props.toggle ?? Toggle}
+        toggle={{ toggleNode: (props.toggle ?? Toggle)(menuToggleRef), toggleRef: menuToggleRef }}
         popperProps={{
-          appendTo: () => document.body,
+          appendTo: () => getMenuAppendTarget(menuToggleRef.current),
           preventOverflow: true,
           enableFlip: true,
           maxWidth: props.disableMaxDropdownWidth ? undefined : 'trigger',

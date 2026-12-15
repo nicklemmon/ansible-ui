@@ -1,6 +1,6 @@
 /* eslint-disable i18next/no-literal-string */
-import { PageSection } from '@patternfly/react-core';
-import { render, screen, waitFor } from '@testing-library/react';
+import { Modal, ModalBody, PageSection } from '@patternfly/react-core';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactNode, useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -164,5 +164,22 @@ describe('PageSingleSelect', () => {
     await user.click(screen.getByRole('button', { name: placeholderText }));
 
     expect(await screen.findByText(testObjects[0].name)).toBeInTheDocument();
+  });
+  it('renders its menu inside an enclosing modal when the page behind reuses its id', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button id="test">Page toggle</button>
+        <Modal isOpen aria-label="Dialog" variant="small">
+          <ModalBody>
+            <PageSingleSelectTest placeholder={placeholderText} options={options} />
+          </ModalBody>
+        </Modal>
+      </>
+    );
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: placeholderText }));
+    await waitFor(() => expect(document.getElementById('test-select')).toBeInTheDocument());
+    expect(dialog.parentElement).toContainElement(document.getElementById('test-select'));
   });
 });
