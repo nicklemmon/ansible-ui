@@ -5,6 +5,7 @@ import { expect, test } from '../../support/fixtures';
 import type { MockDb } from '../../support/db';
 import { accessManagementCollections } from '../../support/handlers/eda-access-management';
 import { collections } from '../../support/handlers/resources';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { gatewayTeams } = accessManagementCollections;
 const listUrl = '/access/teams';
@@ -97,7 +98,7 @@ test.describe('Platform teams', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete team' }).click();
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
     await expect(page.getByRole('link', { name: 'Operators' })).toBeHidden();
     expect(teamNames(mockDb)).toEqual(['Auditors']);
   });
@@ -129,7 +130,7 @@ test.describe('Platform teams', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete teams' }).click();
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
     expect(teamNames(mockDb)).toEqual(['Developers']);
   });
 });

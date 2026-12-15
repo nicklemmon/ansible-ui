@@ -4,6 +4,7 @@ import type { MockDb } from '../../support/db';
 import { buildRoleDefinition } from '../../support/factories/eda-access-management';
 import { expect, test } from '../../support/fixtures';
 import { accessManagementCollections } from '../../support/handlers/eda-access-management';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { gatewayRoleDefinitions } = accessManagementCollections;
 const listUrl = '/access/roles';
@@ -224,7 +225,7 @@ test.describe('Platform role deletion', () => {
     await row.getByTestId('actions-dropdown').click();
     await page.getByRole('menuitem', { name: 'Delete role' }).click();
     await deleteConfirmed(page, 'Delete role');
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
     await expect(row).toBeHidden();
     expect(roleNames(mockDb)).toEqual(['Auditor']);
   });
@@ -242,7 +243,7 @@ test.describe('Platform role deletion', () => {
     await page.getByRole('button', { name: 'toolbar actions' }).click();
     await page.getByRole('menuitem', { name: 'Delete selected roles' }).click();
     await deleteConfirmed(page, 'Delete roles');
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
     expect(roleNames(mockDb)).toEqual(['Operator']);
   });
 });

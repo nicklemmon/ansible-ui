@@ -6,6 +6,7 @@ import {
   authenticatorCollections,
   type GatewayAuthenticator,
 } from '../../support/handlers/platform-authenticators';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { gatewayAuthenticators } = authenticatorCollections;
 
@@ -36,7 +37,7 @@ async function confirmDelete(page: Page) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: /Delete/ }).click();
-  await dialog.getByRole('button', { name: 'Close' }).click();
+  await waitForBulkActionToClose(page);
 }
 
 async function editName(page: Page, name: string, next: string) {

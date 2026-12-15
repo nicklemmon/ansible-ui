@@ -2,6 +2,7 @@ import type { MockDb } from '../../support/db';
 import { buildJob } from '../../support/factories/controller-administration';
 import { expect, test } from '../../support/fixtures';
 import { administrationCollections } from '../../support/handlers/controller-administration';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { controllerJobs: jobs } = administrationCollections;
 
@@ -12,7 +13,7 @@ async function confirmDelete(page: import('@playwright/test').Page) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: /^Delete job/ }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 test.describe('Controller jobs list', () => {

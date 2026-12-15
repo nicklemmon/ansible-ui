@@ -20,6 +20,7 @@ import { hubNamespaceCollections } from '../../support/handlers/hub-namespaces';
 import { hubRemoteCollections } from '../../support/handlers/hub-remotes';
 import { hubRemoteRegistryCollections } from '../../support/handlers/hub-remote-registries';
 import { hubRepositoryCollections } from '../../support/handlers/hub-repositories';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const {
   gatewayUsers,
@@ -208,7 +209,7 @@ for (const resource of resources) {
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
       await dialog.getByRole('button', { name: 'Remove role' }).click();
-      await expect(dialog).toBeHidden();
+      await waitForBulkActionToClose(page);
       await expect(row).toBeHidden();
       expect(mockDb.all(gatewayRoleTeamAssignments)).toEqual([]);
     });

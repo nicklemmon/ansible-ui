@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 export const inventoriesUrl = '/execution/infrastructure/inventories';
 
@@ -28,5 +29,5 @@ export async function confirmDelete(page: Page, button: string | RegExp) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: button }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }

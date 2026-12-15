@@ -10,6 +10,7 @@ import {
 import { expect, test } from '../../support/fixtures';
 import { accessManagementCollections } from '../../support/handlers/eda-access-management';
 import { collections } from '../../support/handlers/resources';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { gatewayUsers, gatewayTeams, gatewayRoleDefinitions, gatewayRoleUserAssignments } =
   accessManagementCollections;
@@ -58,7 +59,7 @@ async function removeAll(page: Page, action: string) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /confirm/ }).check();
   await dialog.getByRole('button', { name: action }).click();
-  await dialog.getByRole('button', { name: 'Close' }).click();
+  await waitForBulkActionToClose(page);
 }
 
 // The tabs refresh after the modals close; deduping would serve the old list.
@@ -121,7 +122,7 @@ test.describe('Platform team membership', () => {
     const confirm = page.getByRole('dialog');
     await confirm.getByRole('checkbox', { name: /confirm/ }).check();
     await confirm.getByRole('button', { name: 'Remove teams' }).click();
-    await confirm.getByRole('button', { name: 'Close' }).click();
+    await waitForBulkActionToClose(page);
     await expect(page.getByRole('row').filter({ hasText: 'Operators' })).toBeHidden();
     expect(holders(mockDb, teamMember)).toEqual([]);
   });

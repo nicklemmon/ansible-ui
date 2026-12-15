@@ -12,6 +12,7 @@ import {
 import { collections } from '../../support/handlers/resources';
 import type { MockDb } from '../../support/db';
 import type { Page } from '@playwright/test';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { controllerNotificationTemplates } = schedulesNotifiersCollections;
 
@@ -292,7 +293,7 @@ test.describe('Controller notifiers list', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete notifiers', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Keep me' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Ops alerts', exact: true })).toBeHidden();

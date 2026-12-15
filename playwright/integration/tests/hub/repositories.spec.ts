@@ -9,6 +9,7 @@ import {
 import { expect, test } from '../../support/fixtures';
 import { hubRemoteCollections } from '../../support/handlers/hub-remotes';
 import { hubRepositoryCollections } from '../../support/handlers/hub-repositories';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { hubRepositories, hubDistributions } = hubRepositoryCollections;
 const listUrl = '/content/administration/repositories';
@@ -45,13 +46,15 @@ async function confirmDelete(page: Page) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: 'Delete repositories' }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 test.describe('Hub repositories', () => {
   test('should create a repository and show its details', async ({ page, mockDb }) => {
     seed(mockDb);
     await page.goto(listUrl);
+    // WebKit can drop a click made while the list is still rendering.
+    await expect(page.getByRole('row').filter({ hasText: 'validated' })).toBeVisible();
     await page.getByTestId('create-repository').click();
     await expect(page.getByRole('heading', { name: 'Create repository' })).toBeVisible();
     await page.getByTestId('name').fill('community');

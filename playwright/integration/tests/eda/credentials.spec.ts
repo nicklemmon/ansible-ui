@@ -10,6 +10,7 @@ import { expect, test } from '../../support/fixtures';
 import { collections } from '../../support/handlers/resources';
 import { eda } from '../../support/http';
 import type { MockDb } from '../../support/db';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { containerRegistry, sourceControl } = edaCredentialTypes;
 
@@ -90,7 +91,7 @@ test.describe('EDA credentials list', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete credentials', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Obsolete A' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Keep me' })).toBeVisible();

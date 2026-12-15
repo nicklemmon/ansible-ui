@@ -6,6 +6,7 @@ import {
 } from '../../support/factories/hub-remote-registries';
 import { expect, test } from '../../support/fixtures';
 import { hubRemoteRegistryCollections } from '../../support/handlers/hub-remote-registries';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { hubRemoteRegistries } = hubRemoteRegistryCollections;
 const listUrl = '/content/administration/remote-registries';
@@ -24,7 +25,7 @@ async function confirmDelete(page: Page) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: 'Delete remote registries', exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 async function rowAction(page: Page, name: string, action: string) {

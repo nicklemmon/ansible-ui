@@ -11,6 +11,7 @@ import { expect, test } from '../../support/fixtures';
 import { credentialOptionsHandler } from '../../support/handlers/controller-credentials';
 import { collections } from '../../support/handlers/resources';
 import { controller } from '../../support/http';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const listUrl = '/execution/infrastructure/credential-types';
 const { controllerCredentialTypes: credentialTypes, controllerCredentials: credentials } =
@@ -120,7 +121,7 @@ test.describe('Controller credential types list', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete credential type', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Ticketing API' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Webhook secret' })).toBeHidden();
@@ -142,7 +143,7 @@ test.describe('Controller credential types list', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete credential types', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Webhook token' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Ticketing API' })).toBeHidden();
@@ -178,7 +179,7 @@ test.describe('Controller credential types list', () => {
         new URL(request.url()).pathname.startsWith('/api/controller/v2/credential_types/')
     );
     await dialog.getByRole('button', { name: 'Delete credential types', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     // Only the custom type is deleted.
     expect(new URL((await deleteRequest).url()).pathname).toBe(

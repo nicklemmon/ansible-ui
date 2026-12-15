@@ -14,6 +14,7 @@ import {
 import { expect, test } from '../../support/fixtures';
 import { accessManagementCollections } from '../../support/handlers/eda-access-management';
 import { collections } from '../../support/handlers/resources';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const {
   gatewayUsers,
@@ -69,7 +70,7 @@ async function assignCredentialRole(page: Page) {
     'Credential Admin'
   );
   await page.getByRole('button', { name: 'Finish' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await waitForBulkActionToClose(page);
 }
 
 /** Runs the Assign roles wizard for a system role, which has no resource step. */
@@ -82,7 +83,7 @@ async function assignSystemRole(page: Page) {
   await page.getByRole('row').filter({ hasText: 'System reader' }).getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Finish' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await waitForBulkActionToClose(page);
 }
 
 // The roles tabs refresh after the wizard; deduping would serve the old list.

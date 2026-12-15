@@ -18,6 +18,7 @@ import { expect, test } from '../../support/fixtures';
 import { eventStreamCollections } from '../../support/handlers/eda-event-streams';
 import { collections } from '../../support/handlers/resources';
 import type { MockDb } from '../../support/db';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { edaEventStreams } = eventStreamCollections;
 
@@ -106,7 +107,7 @@ test.describe('EDA event streams list', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete event streams', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Obsolete A' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Keep me' })).toBeVisible();

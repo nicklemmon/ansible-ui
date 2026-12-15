@@ -8,6 +8,7 @@ import {
 import { expect, test } from '../../support/fixtures';
 import { infrastructureCollections } from '../../support/handlers/controller-infrastructure';
 import { collections } from '../../support/handlers/resources';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { controllerExecutionEnvironments: environments } = infrastructureCollections;
 const listUrl = '/execution/infrastructure/execution-environments';
@@ -23,7 +24,7 @@ async function confirmDelete(page: Page) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: /^Delete execution environment/ }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 const names = (mockDb: MockDb) =>

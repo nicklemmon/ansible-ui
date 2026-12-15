@@ -9,6 +9,7 @@ import {
   infrastructureCollections,
   instanceGroupOptionsHandler,
 } from '../../support/handlers/controller-infrastructure';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const { controllerInstanceGroups: groups } = infrastructureCollections;
 const listUrl = '/execution/infrastructure/instance-groups';
@@ -24,7 +25,7 @@ async function confirmDelete(page: Page) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: /^Delete/ }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 const names = (mockDb: MockDb) =>

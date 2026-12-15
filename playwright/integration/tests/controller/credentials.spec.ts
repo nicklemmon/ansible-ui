@@ -14,6 +14,7 @@ import { expect, test } from '../../support/fixtures';
 import { credentialOptionsHandler } from '../../support/handlers/controller-credentials';
 import { collections } from '../../support/handlers/resources';
 import { controller } from '../../support/http';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const listUrl = '/execution/infrastructure/credentials';
 const {
@@ -76,14 +77,20 @@ async function startCreate(page: Page, name: string, typeName: string) {
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
   await page.getByRole('button', { name: 'Credential type' }).click();
   await page.getByRole('textbox', { name: 'Search input' }).fill(typeName);
-  await page.getByRole('option', { name: typeName, exact: true }).click();
+  // The search re-renders the options; in a slow WebKit run the click can land
+  // on a replaced node and be lost, so click until the menu closes.
+  const option = page.getByRole('option', { name: typeName, exact: true });
+  await expect(async () => {
+    if (await option.isVisible()) await option.click();
+    await expect(option).toBeHidden({ timeout: 2000 });
+  }).toPass();
 }
 
 async function confirmDelete(page: Page, action: string) {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
   await dialog.getByRole('button', { name: action, exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await waitForBulkActionToClose(page);
 }
 
 test.describe('Controller credentials list', () => {

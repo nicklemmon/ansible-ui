@@ -16,6 +16,7 @@ import type { MockDb } from '../../support/db';
 import { expect, test } from '../../support/fixtures';
 import { collections } from '../../support/handlers/resources';
 import { eda } from '../../support/http';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const listUrl = '/decisions/infrastructure/credential-types';
 
@@ -54,7 +55,7 @@ test.describe('EDA credential types list', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete credential types', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Obsolete A' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Obsolete B' })).toBeHidden();
@@ -73,8 +74,12 @@ test.describe('EDA credential type form', () => {
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Webhook token');
     await page.getByRole('textbox', { name: 'Description' }).fill('Signs webhook payloads');
     await fillEditor(page, page.locator('#inputs'), JSON.stringify(usernameInputs));
-    await page.getByRole('button', { name: 'Generate extra vars' }).click();
-    await expect(page.locator('#injectors')).toContainText('extra_vars:');
+    // In WebKit the injectors editor has once stayed empty after the first
+    // click (one run in a full suite), so retry the click.
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Generate extra vars' }).click();
+      await expect(page.locator('#injectors')).toContainText('extra_vars:', { timeout: 2000 });
+    }).toPass();
     const createRequest = page.waitForRequest(
       (request) => request.method() === 'POST' && request.url().endsWith('/credential-types/')
     );
@@ -240,7 +245,7 @@ test.describe('EDA credential type credentials tab', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
     await dialog.getByRole('button', { name: 'Delete credentials', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await waitForBulkActionToClose(page);
 
     await expect(page.getByRole('link', { name: 'Webhook A' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Webhook B' })).toBeVisible();

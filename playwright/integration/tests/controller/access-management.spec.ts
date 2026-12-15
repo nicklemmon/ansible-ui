@@ -20,6 +20,7 @@ import { expect, test } from '../../support/fixtures';
 import { infrastructureCollections } from '../../support/handlers/controller-infrastructure';
 import { accessManagementCollections } from '../../support/handlers/eda-access-management';
 import { collections } from '../../support/handlers/resources';
+import { waitForBulkActionToClose } from '../../support/dialogs';
 
 const {
   gatewayUsers,
@@ -224,7 +225,7 @@ for (const resource of resources) {
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('checkbox', { name: /Yes, I confirm/ }).check();
       await dialog.getByRole('button', { name: 'Remove role' }).click();
-      await expect(dialog).toBeHidden();
+      await waitForBulkActionToClose(page);
       await expect(page.getByText(/No teams are assigned to this/)).toBeVisible();
       expect(mockDb.all(gatewayRoleTeamAssignments)).toEqual([]);
     });
