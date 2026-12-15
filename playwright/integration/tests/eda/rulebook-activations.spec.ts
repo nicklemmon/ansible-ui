@@ -18,6 +18,7 @@ import { expect, test } from '../../support/fixtures';
 import { rulebookActivationsCollections } from '../../support/handlers/eda-rulebook-activations';
 import { collections } from '../../support/handlers/resources';
 import type { Page } from '@playwright/test';
+import { setSwitch } from '../../support/switches';
 
 const { edaDecisionEnvironments, edaEventStreams, edaRulebooks, edaRulebookSources } =
   rulebookActivationsCollections;
@@ -359,10 +360,7 @@ test.describe('Rulebook activation form', () => {
     await autoRestart.check();
     await page.getByRole('checkbox', { name: 'Skip audit events' }).check();
     const enabledSwitch = page.getByRole('switch', { name: 'Rulebook activation enabled?' });
-    // The switch toggle overlays its input; toggle it from the keyboard instead.
-    await enabledSwitch.focus();
-    await page.keyboard.press('Space');
-    await expect(enabledSwitch).not.toBeChecked();
+    await setSwitch(page, enabledSwitch, false);
     const createRequest = activationRequest(page, 'POST');
     await page.getByRole('button', { name: 'Create rulebook activation' }).click();
 
