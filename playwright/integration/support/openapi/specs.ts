@@ -32,7 +32,10 @@ export const openApiServices: Record<OpenApiService, ServiceSource> = {
   eda: {
     file: 'frontend/eda/interfaces/generated/openapi.json',
     toAppPath: (specPath) => `/api/eda/v1${specPath}`,
-    patch: (document) => addEdaMissingFields(document),
+    patch: (document) => {
+      addEdaMissingFields(document);
+      addEdaMissingOperations(document);
+    },
   },
   hub: {
     file: 'frontend/hub/interfaces/swagger.json',
@@ -107,8 +110,25 @@ const edaMissingFields: Record<string, Record<string, SchemaObject>> = {
     scm_update_cache_timeout: { type: 'integer' },
     last_synced_at: { type: 'string', format: 'date-time', nullable: true, readOnly: true },
   },
-  ActivationList: { restart_on_project_update: { type: 'boolean' } },
-  ActivationRead: { restart_on_project_update: { type: 'boolean' } },
+  ActivationList: {
+    restart_on_project_update: { type: 'boolean' },
+    enable_persistence: { type: 'boolean' },
+    rule_engine_credential_id: { type: 'integer', nullable: true },
+  },
+  ActivationRead: {
+    restart_on_project_update: { type: 'boolean' },
+    enable_persistence: { type: 'boolean' },
+    rule_engine_credential_id: { type: 'integer', nullable: true },
+    rule_engine_credential: {
+      allOf: [{ $ref: '#/components/schemas/EdaCredential' }],
+      nullable: true,
+    },
+  },
+  ActivationCreate: {
+    restart_on_project_update: { type: 'boolean' },
+    enable_persistence: { type: 'boolean' },
+    rule_engine_credential_id: { type: 'integer', nullable: true },
+  },
   DecisionEnvironment: { pull_policy: edaPullPolicy },
   DecisionEnvironmentRead: { pull_policy: edaPullPolicy },
   DecisionEnvironmentCreate: { pull_policy: edaPullPolicy },
@@ -125,6 +145,84 @@ const edaObjectFields: Record<string, Record<string, SchemaObject>> = {
     organization: { allOf: [{ $ref: '#/components/schemas/OrganizationRef' }], readOnly: true },
   },
 };
+
+/**
+ * Activation operations the API serves and the UI calls, but the committed
+ * EDA spec omits: editing an activation (`PATCH /activations/{id}/`, used by
+ * the edit form) and duplicating it (`POST /activations/{id}/copy/`). Both
+ * return the activation detail.
+ */
+const edaMissingOperations: Record<string, Record<string, unknown>> = {
+  '/api/eda/v1/activations/{id}/': {
+    patch: {
+      operationId: 'activations_partial_update',
+      parameters: [{ in: 'path', name: 'id', schema: { type: 'integer' }, required: true }],
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/PatchedActivationCreate' },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Return the updated activation.',
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/ActivationRead' } },
+          },
+        },
+      },
+    },
+  },
+  '/api/eda/v1/activations/{id}/copy/': {
+    post: {
+      operationId: 'activations_copy_create',
+      parameters: [{ in: 'path', name: 'id', schema: { type: 'integer' }, required: true }],
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: { name: { type: 'string' } },
+              required: ['name'],
+            },
+          },
+        },
+      },
+      responses: {
+        '201': {
+          description: 'Return the duplicated activation.',
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/ActivationRead' } },
+          },
+        },
+      },
+    },
+  },
+};
+
+function addEdaMissingOperations(document: OpenApiDocument) {
+  // A partial update takes any subset of the create fields, so its body is
+  // `ActivationCreate` without the required list.
+  const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;
+  if (!schemas.ActivationCreate) throw new Error('EDA spec has no ActivationCreate schema');
+  if (schemas.PatchedActivationCreate) {
+    throw new Error('EDA spec already defines PatchedActivationCreate; remove the patch');
+  }
+  const { required: _required, ...patchedActivationCreate } = schemas.ActivationCreate;
+  schemas.PatchedActivationCreate = patchedActivationCreate;
+  for (const [specPath, operations] of Object.entries(edaMissingOperations)) {
+    const item = (document.paths[specPath] ??= {});
+    for (const [method, operation] of Object.entries(operations)) {
+      if (method in item) {
+        throw new Error(
+          `EDA spec already defines ${method.toUpperCase()} ${specPath}; remove the patch`
+        );
+      }
+      item[method] = operation;
+    }
+  }
+}
 
 function addEdaMissingFields(document: OpenApiDocument) {
   const schemas = (document.components?.schemas ?? {}) as Record<string, SchemaObject>;

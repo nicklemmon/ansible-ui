@@ -281,29 +281,6 @@ export function buildEdaOrganization(overrides: Partial<EdaOrganization> = {}): 
 export type EdaActivation = EdaSchema<'ActivationList'>;
 export type EdaActivationRead = EdaSchema<'ActivationRead'>;
 
-/** The detail view of an activation (`GET /activations/{id}/`), derived from its list record. */
-export function toActivationRead(activation: EdaActivation): EdaActivationRead {
-  const {
-    decision_environment_id: _decisionEnvironmentId,
-    project_id: _projectId,
-    rulebook_id: _rulebookId,
-    organization_id: organizationId,
-    eda_credentials: _edaCredentials,
-    event_streams: _eventStreams,
-    ...shared
-  } = activation;
-  return {
-    ...shared,
-    instances: [],
-    organization: { id: organizationId ?? 1, name: 'Default', description: '' },
-    project: null,
-    rulebook: null,
-    decision_environment: null,
-    eda_credentials: [],
-    event_streams: [],
-  } as EdaActivationRead;
-}
-
 export function buildActivation(overrides: Partial<EdaActivation> = {}): EdaActivation {
   const id = overrides.id ?? 1;
   return {
