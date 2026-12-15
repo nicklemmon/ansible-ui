@@ -197,6 +197,11 @@ Current specs (migration progress from the live suite is tracked in
   Kubernetes (add, listener port validation, disable, remove, bulk remove, peers,
   listener addresses); instance group membership (associate, toggle, bulk
   disassociate); and the topology view (nodes, sidebar links, a 50-node mesh).
+- Controller administration: policy settings (details, edit form, save with a
+  secret token), the Automation Execution settings navigation, activity stream
+  links to resources, project edit, duplicate and Job Templates tab, job delete
+  from a row and the toolbar, and job template form validation (duplicate machine
+  or vault credentials, invalid extra-vars YAML).
 - EDA projects: list, edit, delete, bulk delete, sync, sync warnings, details,
   create, and update-on-launch options.
 - EDA credentials: list, filter, details, create, edit, delete, bulk delete, and
@@ -291,6 +296,13 @@ Current patches:
   `GET /instances/{id}/peers/` returns receptor addresses, not instances, and
   204 is documented for `/instance_groups/{id}/instances/` associations.
   `/receptor_addresses/` is undocumented and listed in `contract.ts`.
+- **Controller:** `GET /settings/{category_slug}/` returns only that category's
+  fields, but `SettingSingleton` requires the `system` and `jobs` fields, so its
+  `required` list is dropped. Computed fields of `UnifiedJobList`
+  (`unified_job_template`, `launched_by`, `elapsed`, `canceled_on`,
+  `work_unit_id`, `job_explanation`, `controller_node`) and
+  `ActivityStream.changes` are retyped, and `GET /projects/{id}/playbooks/`
+  returns a list of strings.
 - **EDA:** the committed spec predates fields the API returns and the UI reads:
   `update_revision_on_launch`, `scm_update_cache_timeout`, and
   `last_synced_at` on projects, `restart_on_project_update` on activations, `pull_policy` on decision environments (an enum of `always`, `missing` and `never`), and `enable_persistence`, `rule_engine_credential_id`, and `rule_engine_credential` on activations.
