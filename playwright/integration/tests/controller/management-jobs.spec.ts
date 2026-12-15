@@ -75,7 +75,7 @@ test.describe('Controller management jobs', () => {
       await page.getByRole('link', { name: 'Create schedule' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Create Schedule' })).toBeVisible();
       await page.getByRole('textbox', { name: 'Schedule name' }).fill('Nightly cleanup');
-      await page.getByLabel('Description').fill('description');
+      await page.getByRole('textbox', { name: 'Description' }).fill('description');
       const daysToKeep = page.getByLabel('Days of data to keep');
       if (keepsDays(key)) {
         await daysToKeep.fill('10');
@@ -116,7 +116,7 @@ test.describe('Controller management jobs', () => {
       await expect(
         page.getByRole('heading', { level: 1, name: 'Edit Nightly cleanup' })
       ).toBeVisible();
-      await page.getByLabel('Description').fill('edited description');
+      await page.getByRole('textbox', { name: 'Description' }).fill('edited description');
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: 'Next' }).click();

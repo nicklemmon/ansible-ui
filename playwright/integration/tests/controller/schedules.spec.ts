@@ -11,6 +11,7 @@ import { expect, test } from '../../support/fixtures';
 import { schedulesNotifiersCollections } from '../../support/handlers/controller-schedules-notifiers';
 import { collections } from '../../support/handlers/resources';
 import type { MockDb } from '../../support/db';
+import { setSwitch } from '../../support/switches';
 
 const { controllerSchedules, controllerSystemJobTemplates, controllerSurveySpecs } =
   schedulesNotifiersCollections;
@@ -359,19 +360,14 @@ test.describe('Controller schedules list', () => {
 
     const toggle = page.getByRole('switch', { name: /Click to (enable|disable) schedule/ });
     await expect(toggle).toBeChecked();
-    // The switch's visual toggle covers its input, so it is toggled from the keyboard.
     let patchRequest = page.waitForRequest(isRequest('PATCH', '/api/controller/v2/schedules/1/'));
-    await toggle.focus();
-    await page.keyboard.press('Space');
+    await setSwitch(page, toggle, false);
     expect((await patchRequest).postDataJSON()).toEqual({ enabled: false });
-    await expect(toggle).not.toBeChecked();
     await expect.poll(() => getSchedule(mockDb, 1)?.enabled).toBe(false);
 
     patchRequest = page.waitForRequest(isRequest('PATCH', '/api/controller/v2/schedules/1/'));
-    await toggle.focus();
-    await page.keyboard.press('Space');
+    await setSwitch(page, toggle, true);
     expect((await patchRequest).postDataJSON()).toEqual({ enabled: true });
-    await expect(toggle).toBeChecked();
     await expect.poll(() => getSchedule(mockDb, 1)?.enabled).toBe(true);
   });
 

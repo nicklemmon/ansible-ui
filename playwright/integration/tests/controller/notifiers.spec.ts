@@ -336,7 +336,10 @@ test.describe('Controller notifier details', () => {
         hex_color: '#123abc',
       },
     });
-    await expect(page.getByRole('heading', { level: 1, name: 'Ops alerts' })).toBeVisible();
+    // Not exact, the name would also match the edit page's "Edit Ops alerts".
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Ops alerts', exact: true })
+    ).toBeVisible();
     await expect(destinationChannels(page)).toHaveValue('#new-test-channel');
     expect(getNotifier(mockDb, 1)?.notification_configuration).toEqual({
       token: '$encrypted$',
